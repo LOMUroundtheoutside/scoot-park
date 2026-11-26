@@ -373,8 +373,8 @@ for(const a of TRICK_AREAS){a.world='tricks';a.r=[a.r[0],a.r[1]-3000,a.r[2],a.r[
 for(const a of CITY_AREAS){a.world='city';a.r=[a.r[0],a.r[1]+CZ,a.r[2],a.r[3]+CZ];a.spawn=[a.spawn[0],a.spawn[1]+CZ,a.spawn[2]];AREAS.push(a);}
 for(const a of TRICK_AREAS)AREAS.push(a);
 // Super Ramp world: one giant ski-jump style ramp, 6 km north of the Super Tricks world
-const SZ=-9000,SUPER_B={x0:-70,x1:70,z0:SZ-820,z1:SZ+730};
-for(const a of [{key:'1',name:'Super Ramp',r:[-70,SZ-300,70,SZ+730],spawn:[0,SZ+694,Math.PI]},{key:'2',name:'Brake Zone',r:[-70,SZ-820,70,SZ-300],spawn:[0,SZ-320,Math.PI]}]){a.world='super';AREAS.push(a);}
+const SZ=-16000,SUPER_K=2.5,SUPER_B={x0:-80,x1:80,z0:SZ-1320,z1:SZ+1780}; // SUPER_K scales the whole ramp
+for(const a of [{key:'1',name:'Super Ramp',r:[-80,SZ-720,80,SZ+1780],spawn:[0,SZ+1740,Math.PI]},{key:'2',name:'Brake Zone',r:[-80,SZ-1320,80,SZ-720],spawn:[0,SZ-740,Math.PI]}]){a.world='super';AREAS.push(a);}
 const WORLDS=[
  {id:'park',name:'Scoot Park',sub:'Sunny skatepark district + real NZ parks',bounds:W,bg:'#6e9748',
   light:{hemi:.62,hemiU:.36,sun:.72,sunU:1.0,hemiC:0xdcecff,hemiG:0x6a5c46,sunC:0xfff0d4,fog:0xcfe3ec,fogN:150,fogF:620,bloom:.22,exp:1.0}},
@@ -382,8 +382,8 @@ const WORLDS=[
   light:{hemi:.3,hemiU:.22,sun:.22,sunU:.3,hemiC:0x8090d8,hemiG:0x2a2038,sunC:0xb8c8ff,fog:0x141a33,fogN:70,fogF:430,bloom:.55,exp:1.08}},
  {id:'tricks',name:'Super Tricks',sub:'Packed with ramps, big air and grinds everywhere',bounds:{x0:-100,x1:100,z0:-3100,z1:-2900},bg:'#bdb6a8',
   light:{hemi:.6,hemiU:.36,sun:.85,sunU:1.1,hemiC:0xffe6c8,hemiG:0x6b5040,sunC:0xffc27a,fog:0xf0c49a,fogN:140,fogF:560,bloom:.3,exp:1.0}},
- {id:'super',name:'Super Ramp',sub:'One giant ramp, 300 m tall and 1 km long. No speed limit.',bounds:SUPER_B,bg:'#8fae6a',far:4200,
-  light:{hemi:.62,hemiU:.36,sun:.72,sunU:1.0,hemiC:0xdcecff,hemiG:0x6a5c46,sunC:0xfff0d4,fog:0xcfe3ec,fogN:500,fogF:3200,bloom:.22,exp:1.0}},
+ {id:'super',name:'Super Ramp',sub:'One giant ramp, 750 m tall and 2.5 km long. No speed limit.',bounds:SUPER_B,bg:'#8fae6a',far:9000,
+  light:{hemi:.62,hemiU:.36,sun:.72,sunU:1.0,hemiC:0xdcecff,hemiG:0x6a5c46,sunC:0xfff0d4,fog:0xcfe3ec,fogN:1200,fogF:8000,bloom:.22,exp:1.0}},
 ];
 let world=WORLDS[0];
 const worldOf=(x,z)=>z>1500?'city':z<-6000?'super':z<-1500?'tricks':'park';
@@ -1199,50 +1199,51 @@ const tricksSkyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:fals
   addRail(10,0.5,Zt(-48),10,0.5,Zt(-66),'tflat',5);box(58,Zt(-10),0.7,12,0.5,Math.PI/2,LDt,'long',{id:'tgledge'});M.kickline(slot(72,Zt(-62),0));M.spine(slot(88,Zt(-66),Math.PI/2));M.funrail(slot(32,Zt(-14),Math.PI/2));box(50,Zt(-24),5,8,0.35,Math.PI/2,PKt,'all',{id:'tpad'});
   TSPOT.bowl={x:50,z:Zt(-50)};TSPOT.cradle={x:82,z:Zt(-82)};
 }
-// ---------------- Super Ramp world: drop in from 300 m, fly off the lip, land on the hill, stop in the brake zone
-const SUPER_LIFT={x:30,z:SZ-770},SUPER_TOP=SZ+700,SUPER_LIP=SUPER_TOP-342,SUPER_BRAKE=SZ-420;
+// ---------------- Super Ramp world: drop in from 750 m, fly off the lip, land on the hill, stop in the brake zone
+const SUPER_LIFT={x:30,z:SZ-1270},SUPER_TOP=SZ+700*SUPER_K,SUPER_LIP=SUPER_TOP-342*SUPER_K,SUPER_END=SUPER_TOP-982.05*SUPER_K,SUPER_BRAKE=SZ-900;
 {
-  const B=SUPER_B,LEN=B.z1-B.z0,WID=B.x1-B.x0,CS=2;
+  const B=SUPER_B,K=SUPER_K,END=SUPER_END,LEN=B.z1-B.z0,WID=B.x1-B.x0,CS=1;
   // ground: plain concrete with a painted run-out and a striped brake zone
   const tc=document.createElement('canvas');tc.width=WID*CS;tc.height=LEN*CS;const g=tc.getContext('2d');const X=x=>(x-B.x0)*CS,Y=z=>(z-B.z0)*CS;
   g.fillStyle='#b9b4a8';g.fillRect(0,0,tc.width,tc.height);
   for(let i=0;i<30000;i++){g.fillStyle=i%2?'rgba(0,0,0,.05)':'rgba(255,255,255,.06)';g.fillRect(Math.random()*tc.width,Math.random()*tc.height,2,2);}
-  g.fillStyle='#8f8a80';g.fillRect(X(-13),Y(SUPER_BRAKE),26*CS,(SZ-282-SUPER_BRAKE)*CS);
+  g.fillStyle='#8f8a80';g.fillRect(X(-16),Y(SUPER_BRAKE),32*CS,(END-SUPER_BRAKE)*CS);
   for(let z=B.z0+20,i=0;z<SUPER_BRAKE;z+=12,i++){g.fillStyle=i%2?'#d9534f':'#f1ede4';g.fillRect(X(-40),Y(z),80*CS,12*CS);}
-  g.fillStyle='rgba(255,255,255,.8)';for(let z=SUPER_BRAKE+6;z<SZ-284;z+=14)g.fillRect(X(-0.3),Y(z),0.6*CS,7*CS);
+  g.fillStyle='rgba(255,255,255,.8)';for(let z=SUPER_BRAKE+6;z<END-2;z+=14)g.fillRect(X(-0.3),Y(z),0.6*CS,7*CS);
   const paint=(t,z,col,px)=>{g.fillStyle=col;g.font=`bold ${px}px Impact, Arial Black, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,X(0),Y(z));};
-  paint('BRAKE ZONE',SUPER_BRAKE-30,'#12141b',44);paint('SUPER RAMP',SZ-340,'rgba(255,77,94,.9)',44);paint('LIFT ↑',SUPER_LIFT.z+14,'#12141b',30);
+  paint('BRAKE ZONE',SUPER_BRAKE-30,'#12141b',16);paint('SUPER RAMP',END-60,'rgba(255,77,94,.9)',16);paint('LIFT ↑',SUPER_LIFT.z+14,'#12141b',10);
   const tex=new THREE.CanvasTexture(tc);tex.anisotropy=maxAniso;WORLDS[3].groundImg=tc;
   const pg=new THREE.PlaneGeometry(WID,LEN);pg.rotateX(-Math.PI/2);const gm=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:tex}));gm.position.set(0,0,(B.z0+B.z1)/2);gm.receiveShadow=true;scene.add(gm);
   {const pos=pg.attributes.position,uv=pg.attributes.uv;for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)-B.x0)/WID,1-(pos.getZ(i)+LEN/2)/LEN);}
-  const cz0=(B.z0+B.z1)/2,fs=new THREE.Shape();fs.moveTo(-2600,-(cz0-2600));fs.lineTo(2600,-(cz0-2600));fs.lineTo(2600,-(cz0+2600));fs.lineTo(-2600,-(cz0+2600));fs.lineTo(-2600,-(cz0-2600));
+  const cz0=(B.z0+B.z1)/2,fs=new THREE.Shape();fs.moveTo(-9500,-(cz0-9500));fs.lineTo(9500,-(cz0-9500));fs.lineTo(9500,-(cz0+9500));fs.lineTo(-9500,-(cz0+9500));fs.lineTo(-9500,-(cz0-9500));
   const fh=new THREE.Path();fh.moveTo(B.x0,-B.z0);fh.lineTo(B.x1,-B.z0);fh.lineTo(B.x1,-B.z1);fh.lineTo(B.x0,-B.z1);fh.lineTo(B.x0,-B.z0);fs.holes.push(fh);
   const fg=new THREE.ShapeGeometry(fs);fg.rotateX(-Math.PI/2);const far=new THREE.Mesh(fg,mat(0x8fae6a));far.position.y=-0.01;scene.add(far);
-  for(let i=0;i<46;i++){const a=i/46*TAU+Math.random()*0.2,d=700+Math.random()*1500,r=120+Math.random()*260,h=40+Math.random()*140;const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,10,0,TAU,0,Math.PI/2),mat(Math.random()<.5?0x7f9a5c:0x93a868));
-    const hx=Math.cos(a)*d;m.scale.set(r,h,r*0.8);m.position.set(Math.abs(hx)<r+90?(hx<0?-1:1)*(r+90):hx,-1,cz0+Math.sin(a)*d);scene.add(m);}
+  for(let i=0;i<70;i++){const a=i/70*TAU+Math.random()*0.2,d=1500+Math.random()*5000,r=250+Math.random()*650,h=80+Math.random()*320;const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,10,0,TAU,0,Math.PI/2),mat(Math.random()<.5?0x7f9a5c:0x93a868));
+    const hx=Math.cos(a)*d;m.scale.set(r,h,r*0.8);m.position.set(Math.abs(hx)<r+150?(hx<0?-1:1)*(r+150):hx,-1,cz0+Math.sin(a)*d);scene.add(m);}
   // the ramp profile: deck, steep in-run, curved kick up to the lip, then a landing hill shaped like the flight path
   const low=191.35,top=low+108,prof=[[0,top],[12,top],[117,top-63]];
   for(let u=145;u>=-75;u-=5)prof.push([267-u,low+0.002*u*u]);
   const h0=low+11.25-3.4;prof.push([342.05,h0]);
   for(let x=10;x<=520;x+=10)prof.push([342.05+x,h0-0.2*x-0.00025*x*x]);
   const he=h0-104-67.6;for(let t=10;t<=120;t+=10)prof.push([862.05+t,Math.max(0,he-0.46*t+(0.46/240)*t*t)]);
-  const RW=24;
+  for(const q of prof){q[0]*=K;q[1]*=K;}const topH=top*K; // scale the whole shape up
+  const RW=30;
   addFeature({cx:0,cz:SUPER_TOP,yaw:Math.PI,w:RW,prof,color:COL.wood,id:'superramp',noShadow:true,noGraf:true});
   const wallProf=prof.map(q=>[q[0],q[1]+1.4]);
   for(const s of [-1,1])addFeature({cx:s*(RW/2+0.4),cz:SUPER_TOP,yaw:Math.PI,w:0.8,prof:wallProf,color:0x6d747d,id:'superwall',noShadow:true,noGraf:true,noEdges:true});
-  box(0,SUPER_TOP+0.4,RW+1.6,0.8,top+1.4,0,0x6d747d,null,{noGraf:true,noShadow:true,noEdges:true});
+  box(0,SUPER_TOP+0.4,RW+1.6,0.8,topH+1.4,0,0x6d747d,null,{noGraf:true,noShadow:true,noEdges:true});
   // flags along the walls so you can feel the speed, a start gate and a lip marker
   const hAt=v=>{for(let i=1;i<prof.length;i++)if(v<=prof[i][0]){const a=prof[i-1],b=prof[i];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]);}return 0;};
   const pg2=new THREE.BoxGeometry(0.25,3.2,0.25),fg2=new THREE.BoxGeometry(0.06,0.9,1.6),FC=[0xff4d5e,0xffd43b,0x40d6c8,0xf3f1ea];
-  for(let v=20,i=0;v<980;v+=30,i++)for(const s of [-1,1]){const y=hAt(v)+1.4,po=new THREE.Mesh(pg2,mat(0x3b3f47));po.position.set(s*(RW/2+0.4),y+1.6,SUPER_TOP-v);scene.add(po);
+  for(let v=20,i=0;v<980*K;v+=50,i++)for(const s of [-1,1]){const y=hAt(v)+1.4,po=new THREE.Mesh(pg2,mat(0x3b3f47));po.position.set(s*(RW/2+0.4),y+1.6,SUPER_TOP-v);scene.add(po);
     const fl=new THREE.Mesh(fg2,mat(FC[i%4]));fl.position.set(s*(RW/2+0.4),y+2.7,SUPER_TOP-v-0.9);scene.add(fl);}
   const sign=(t,col,z,y,w)=>{const c=document.createElement('canvas');c.width=1024;c.height=256;const q=c.getContext('2d');q.fillStyle=col;q.fillRect(0,0,1024,256);
     q.fillStyle='#fff';q.font='bold 150px Bungee, Impact, Arial Black, sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,512,140);
     const tx=new THREE.CanvasTexture(c);tx.anisotropy=maxAniso;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));m.position.set(0,y+6+w/8,z);scene.add(m);
     for(const s of [-1,1]){const po=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,6+w/4,8),mat(0x3b3f47));po.position.set(s*w/2,y+(6+w/4)/2,z);scene.add(po);}};
-  sign('SUPER RAMP','#ff4d5e',SUPER_TOP-11,top,RW);sign('NO SPEED LIMIT','#12141b',SUPER_TOP-200,hAt(200),RW);sign('SEND IT','#3f7fbf',SUPER_LIP+40,hAt(302),RW);sign('BRAKE ZONE','#d9534f',SUPER_BRAKE,0,40);
+  sign('SUPER RAMP','#ff4d5e',SUPER_TOP-11*K,topH,RW);sign('NO SPEED LIMIT','#12141b',SUPER_TOP-200*K,hAt(200*K),RW);sign('SEND IT','#3f7fbf',SUPER_LIP+40*K,hAt(302*K),RW);sign('BRAKE ZONE','#d9534f',SUPER_BRAKE,0,40);
   // walls round the flat and the lift pad back to the top
-  const WC=0x9a9488;box(0,B.z0+0.6,WID,1.2,1.6,0,WC,null,{noGraf:true});box(B.x0+0.6,(B.z0+SZ-282)/2,1.2,SZ-282-B.z0,1.6,0,WC,null,{noGraf:true});box(B.x1-0.6,(B.z0+SZ-282)/2,1.2,SZ-282-B.z0,1.6,0,WC,null,{noGraf:true});
+  const WC=0x9a9488;box(0,B.z0+0.6,WID,1.2,1.6,0,WC,null,{noGraf:true});box(B.x0+0.6,(B.z0+END)/2,1.2,END-B.z0,1.6,0,WC,null,{noGraf:true});box(B.x1-0.6,(B.z0+END)/2,1.2,END-B.z0,1.6,0,WC,null,{noGraf:true});
   {const g2=new THREE.Group();const col=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,60,20,1,true),new THREE.MeshBasicMaterial({color:0x40d6c8,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));col.position.y=30;g2.add(col);
    const pad=new THREE.Mesh(new THREE.CylinderGeometry(2,2,0.06,24),mat(0x40d6c8));pad.position.y=0.03;g2.add(pad);g2.position.set(SUPER_LIFT.x,0,SUPER_LIFT.z);scene.add(g2);}
 }
@@ -1367,7 +1368,7 @@ function applyQuality(){const ul=quality==='ultra',hi=quality!=='fast';
 // ---------------- worlds: swap sky, fog, lights and bloom
 function applyWorldLook(){const L=world.light,ul=quality==='ultra',city=world.id==='city';
   hemi.color.setHex(L.hemiC);hemi.groundColor.setHex(L.hemiG);sun.color.setHex(L.sunC);hemi.intensity=ul?L.hemiU:L.hemi;sun.intensity=ul?L.sunU:L.sun;
-  {const f=world.far||1200;if(camera.far!==f){camera.far=f;camera.near=f>1200?0.3:0.1;camera.updateProjectionMatrix();}}
+  {const f=world.far||1200;if(camera.far!==f){camera.far=f;camera.near=f>1200?0.5:0.1;camera.updateProjectionMatrix();}}
   scene.fog.color.setHex(L.fog);scene.fog.near=L.fogN;scene.fog.far=L.fogF;sky.material=city?citySkyMat:world.id==='tricks'?tricksSkyMat:parkSkyMat;
   for(const m of NEON_MATS){const base=m.userData.sign?1.15:Math.min(1.35,m.userData.neonK*0.55),hot=m.userData.sign?1.7:m.userData.neonK;const c=m.userData.c0||(m.userData.c0=m.color.clone().multiplyScalar(1/base));m.color.copy(c).multiplyScalar(ul?hot:base);}
   for(const l of CITY_PL)l.visible=city;if(bloomPass)bloomPass.strength=L.bloom;if(gradePass)gradePass.uniforms.exposure.value=L.exp;
@@ -1752,10 +1753,10 @@ const CH=[
  {id:'tgap',name:'Tailwhip the Mega Zone gap',zone:[TSPOT.gap.x,TSPOT.gap.z,7],test:e=>e.kind==='air'&&e.whips>=1},
  {id:'tbowl720',name:'720 in the Flow Bowls big bowl',zone:[TSPOT.bowl.x,TSPOT.bowl.z,17],test:e=>e.kind==='air'&&e.spin>=720},
  {id:'tcradle',name:'Air out of the deep cradle',zone:[TSPOT.cradle.x,TSPOT.cradle.z,10],test:e=>e.kind==='air'&&e.t>=0.9},
- {id:'superjump',name:'Fly off the Super Ramp and land it',zone:[0,SUPER_LIP,25],test:e=>e.kind==='air'&&e.t>=2.5},
- {id:'superdouble',name:'Triple backflip off the Super Ramp',zone:[0,SUPER_LIP,25],test:e=>e.kind==='air'&&e.flips.filter(f=>f==='Backflip').length>=3},
- {id:'super1080',name:'1080 off the Super Ramp',zone:[0,SUPER_LIP,25],test:e=>e.kind==='air'&&e.spin>=1080},
- {id:'super300',name:'Hit 300 km/h on the Super Ramp',zone:[0,SZ,900],test:e=>e.kind==='speed'},
+ {id:'superjump',name:'Fly off the Super Ramp and land it',zone:[0,SUPER_LIP,40],test:e=>e.kind==='air'&&e.t>=2.5},
+ {id:'superdouble',name:'Triple backflip off the Super Ramp',zone:[0,SUPER_LIP,40],test:e=>e.kind==='air'&&e.flips.filter(f=>f==='Backflip').length>=3},
+ {id:'super1080',name:'1080 off the Super Ramp',zone:[0,SUPER_LIP,40],test:e=>e.kind==='air'&&e.spin>=1080},
+ {id:'super300',name:'Hit 300 km/h on the Super Ramp',zone:[0,SZ,2500],test:e=>e.kind==='speed'},
  {id:'combo10',name:'Land a 10-trick combo',test:e=>e.kind==='combo'&&e.count>=10},
  {id:'combo5',name:'Land a 5-trick combo',test:e=>e.kind==='combo'&&e.count>=5},
  {id:'big',name:'Bank 20,000 in one combo',test:e=>e.kind==='combo'&&e.total>=20000},
@@ -2063,7 +2064,7 @@ function land(){
   const impact=Math.abs(P.vy*cs-((P.vx*fx+P.vz*fz)*sn));
   P.speed=((P.vx*fx+P.vz*fz)*cs+P.vy*sn)*0.97; // knees soak up the hit across the ramp; speed along it carries on
   if(off>0.5)P.speed*=clamp(Math.cos(off)*1.4,0.45,1);
-  if(impact>19*STAT.land*(noLimit()?3:1)){P.state='ground';bail('Dropped in too heavy');return;}
+  if(impact>19*STAT.land*(noLimit()?5:1)){P.state='ground';bail('Dropped in too heavy');return;}
   P.speed*=1-clamp((impact-6)*0.012,0,0.15);
   P.state='ground';P.vert=false;P.squash=Math.min(0.6,impact*0.04);if(impact>4)landPuff(impact);shake=Math.max(shake,clamp((impact-8)*0.03,0,0.3));
   finishAir();sfx('land',clamp(impact/12,0.25,1));
@@ -2604,16 +2605,22 @@ const priceOf=cr=>saleLeft()>0?Math.round(cr.price/2):cr.price;
 const mmss=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 function coinsFor(base,mult){return Math.max(1,Math.round(base/100*booster(mult)));}
 const crateItems=()=>[...ITEMS.filter(i=>i.rarity!=='special'),...MODELS.filter(m=>m.crate).map(m=>({id:m.id,name:m.name,slot:'scooter',rarity:m.rarity,tags:m.tags,model:m}))];
-function rollCrate(cr){const tot=Object.values(cr.odds).reduce((a,b)=>a+b,0);let r=Math.random()*tot,rar='common';for(const [k,v] of Object.entries(cr.odds)){if(r<v){rar=k;break;}r-=v;}
-  const all=crateItems().filter(i=>i.rarity===rar),themed=cr.tag?all.filter(i=>(i.tags||[]).includes(cr.tag)):[],pool=themed.length?themed:all;return pool[Math.floor(Math.random()*pool.length)];}
+// no duplicates: a crate only ever gives items you don't own yet. Rarities you have finished are skipped; returns null once the crate has nothing new left
+function cratePool(cr,rar,have){const all=crateItems().filter(i=>i.rarity===rar&&!have[i.id]),themed=cr.tag?all.filter(i=>(i.tags||[]).includes(cr.tag)):[];return themed.length?themed:all;}
+function rollCrate(cr,have){have=have||save.owned||{};const odds=Object.entries(cr.odds).map(([k,v])=>[k,v,cratePool(cr,k,have)]).filter(o=>o[2].length);if(!odds.length)return null;
+  const tot=odds.reduce((a,o)=>a+o[1],0);let r=Math.random()*tot,pick=odds[odds.length-1];for(const o of odds){if(r<o[1]){pick=o;break;}r-=o[1];}
+  return pick[2][Math.floor(Math.random()*pick[2].length)];}
+const crateLeft=cr=>{const have=save.owned||{},ids=new Set();for(const k of Object.keys(cr.odds))for(const i of crateItems())if(i.rarity===k&&!have[i.id])ids.add(i.id);return ids.size;};
 function equip(it){if(it.slot==='scooter'){save.model=it.id;save.cfg=Object.assign({},it.model.cfg);persistLook();return;}
   save.rider.items=Object.assign({},save.rider.items);save.rider.items[it.slot]=it.id;persist();applyRider();}
 let crateState=null; // {cr, item, dup, refund, t0}
 const RANK={common:0,rare:1,epic:2,legendary:3,mythic:4,special:5};
-function openCrate(cr,n){n=n||1;if(crateState&&!crateState.done)return;const each=priceOf(cr),cost=each*n;
+function openCrate(cr,n){n=n||1;if(crateState&&!crateState.done)return;const left=crateLeft(cr);
+  if(!left){popup('Crate complete','You already own everything in the '+cr.name,'gold');return;}
+  n=Math.min(n,left);const each=priceOf(cr),cost=each*n;
   if((save.coins||0)<cost){popup('Not enough cash',n>1?`${n} of these cost $${fmt(cost)}`:'Land tricks and combos to earn more','bad');return;}
   addCoins(-cost);const res=[];let refund=0;
-  for(let i=0;i<n;i++){const it=rollCrate(cr),dup=owns(it.id),rf=dup?Math.round(each*0.4):0;refund+=rf;save.owned=Object.assign({},save.owned,{[it.id]:1});res.push({item:it,dup,refund:rf});}
+  for(let i=0;i<n;i++){const it=rollCrate(cr);if(!it)break;save.owned=Object.assign({},save.owned,{[it.id]:1});res.push({item:it,dup:false,refund:0});}
   if(refund)addCoins(refund);persist();sfx('whoosh');
   const best=res.reduce((a,r)=>RANK[r.item.rarity]>RANK[a.item.rarity]?r:a,res[0]);
   const st={cr,n,res,best,item:best.item,dup:best.dup,refund,done:false};crateState=st;renderGarage();
@@ -2640,7 +2647,7 @@ function cratesHTML(){let h=(saleLeft()>0?`<div class="sale">50% OFF all crates 
       <div class="igrid">${st.res.map(r=>{const it=r.item,rc=RARITY[it.rarity];return `<button type="button" class="icard${r===st.best?' best':''}" data-item="${it.id}" style="--rc:${rc.col}"><span class="isw" style="${itemSwatch(it)}"></span><b>${it.name}</b><small style="color:${rc.col}">${rc.name}${r.dup?' · dupe':' · NEW'}</small></button>`;}).join('')}</div>
       <p class="note" style="margin:2px 0 0">Tap one to wear or ride it.</p><div class="rbtns"><button type="button" class="go alt" id="rOk">Nice</button></div></div>`;}
   h+=`<div class="crates">`+CRATES.map(c=>`<div class="ccard" style="--cc:${c.col}"><span class="crate"></span><b>${c.name}</b>${c.tag?`<small style="color:${c.col}">${c.tag==='neon'?'Neon, lightning and pixel gear':'Kiwi gear: koru, pāua, native birds'}</small>`:''}<small>${Object.entries(c.odds).map(([k,v])=>`<i style="color:${RARITY[k].col}">${RARITY[k].name} ${v}%</i>`).join(' ')}</small>
-    <button type="button" class="go${(save.coins||0)<priceOf(c)?' alt':''}" data-crate="${c.id}" data-n="1">${saleLeft()>0?`<s>$${c.price}</s> `:''}$${fmt(priceOf(c))}</button>
+    <button type="button" class="go${(save.coins||0)<priceOf(c)?' alt':''}" data-crate="${c.id}" data-n="1">${!crateLeft(c)?'All collected':(saleLeft()>0?`<s>$${c.price}</s> `:'')+'$'+fmt(priceOf(c))}</button>
     <div class="multi-n">${[5,10].map(k=>`<button type="button" class="mn${(save.coins||0)<priceOf(c)*k?' poor':''}" data-crate="${c.id}" data-n="${k}">×${k}<i>$${fmt(priceOf(c)*k)}</i></button>`).join('')}</div></div>`).join('')+`</div>`;
   const all=crateItems(),got=all.filter(i=>owns(i.id)).length;
   h+=`<div class="gsec">Collection <span class="cnt">${got}/${all.length}</span></div><div class="igrid">`+all.map(i=>owns(i.id)?itemCard(i):`<span class="icard locked" style="--rc:${RARITY[i.rarity].col}"><span class="isw" style="background:#1d2029">?</span><b>???</b><small style="color:${RARITY[i.rarity].col}">${RARITY[i.rarity].name}</small></span>`).join('')+`</div>`;
