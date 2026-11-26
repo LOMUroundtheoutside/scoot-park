@@ -190,6 +190,7 @@ kbd{font-family:var(--hud);font-weight:700;background:#2a2e3a;border-bottom:2px 
 .mpplayers li.sys{color:var(--muted)}.mpplayers button{all:unset;cursor:pointer;background:#2a2e3a;padding:3px 10px;border-radius:4px;font-weight:700}
 .mpplayers button:focus-visible{outline:2px solid var(--paper)}
 .mpb{background:#40d6c8 !important;color:#12141b !important}
+.rkb.on{background:#ff8a3d !important;color:#12141b !important;box-shadow:0 0 12px #ff8a3d}
 #chat{left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));pointer-events:auto}
 #chatLog{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:3px}
 #chatLog li{background:rgba(16,18,26,.72);padding:4px 9px;border-radius:5px;font-size:.98rem;line-height:1.25;overflow-wrap:anywhere;transition:opacity 1s}
@@ -227,7 +228,7 @@ kbd{font-family:var(--hud);font-weight:700;background:#2a2e3a;border-bottom:2px 
   <div class="lbl">Best combo <span id="best">0</span></div>
   <div id="coins" class="coins">$0</div> <span id="saleBadge" class="saleb" hidden></span>
   <div class="hbtns"><button type="button" id="worldBtn">Worlds <kbd>Tab</kbd></button><button type="button" id="mapBtn">Map <kbd>N</kbd></button><button type="button" id="garBtn">Garage <kbd>B</kbd></button><button type="button" id="lockBtn">Locker</button><button type="button" id="setBtn">Settings</button><button type="button" id="boardBtn">Leaderboard <kbd>`</kbd></button></div>
-  <div class="hbtns"><button type="button" id="acctBtn">Log in</button><button type="button" id="mpBtn" class="mpb">Ride with friends</button></div>
+  <div class="hbtns"><button type="button" id="acctBtn">Log in</button><button type="button" id="mpBtn" class="mpb">Ride with friends</button><button type="button" id="rocketBtn" class="rkb" hidden>Rocket OFF</button></div>
 </div>
 <div class="hud" id="comboBox"><div id="comboList"></div><div id="comboPts"></div><div id="comboBar" hidden><i></i></div></div>
 <div class="hud" id="pop"></div>
@@ -387,7 +388,11 @@ const WORLDS=[
 ];
 let world=WORLDS[0];
 const worldOf=(x,z)=>z>1500?'city':z<-6000?'super':z<-1500?'tricks':'park';
-const noLimit=()=>world.id==='super'; // Super Ramp world: no top speed, no drag, softer landings
+const noLimit=()=>world.id==='super';
+// rocket: unlocked with a Locker code (save.rocket), switched on/off by the player (save.rocketOn); while on, holding push fires it
+const rocketOn=()=>!!(save.rocket&&save.rocketOn),ROCKET_MAX=55,ROCKET_ACC=45;
+function syncRocketBtn(){const b=document.getElementById('rocketBtn');if(!b)return;b.hidden=!save.rocket;b.classList.toggle('on',rocketOn());b.textContent='Rocket '+(rocketOn()?'ON':'OFF');}
+function toggleRocket(){if(!save.rocket)return;save.rocketOn=!save.rocketOn;persist();syncRocketBtn();popup(save.rocketOn?'Rocket ON':'Rocket OFF',save.rocketOn?'Hold push to blast off':'Back to foot power',save.rocketOn?'gold':undefined);sfx('whoosh');} // Super Ramp world: no top speed, no drag, softer landings
 const areasIn=w=>AREAS.filter(a=>a.world===w.id);
 // ---------------- actions you can put on controller buttons
 const ACTIONS=[
@@ -396,7 +401,7 @@ const ACTIONS=[
  ['Flips'],['bri','Briflip','tap','L'],['back','Backflip','tap','I'],['front','Frontflip','tap','O'],['flair','Flair','tap','F'],['cash','Cash roll','tap','/'],['decade','Decade','tap',';'],
  ['Grabs'],['nohand','No-hander','hold','U'],['cancan','Can-can','hold','Y'],['xup','X-up','hold','X'],['superman','Superman','hold','Z'],['nacnac','Nac-nac','hold',"'"],['tuck','Tuck no-hander','hold','['],['nofoot','No-footer','hold',']'],
  ['Number-key tricks'],['dback','Double backflip','tap','1'],['dfront','Double frontflip','tap','2'],['cork','Corkscrew','tap','3'],['inbri','Inward bri','tap','4'],['fflair','Front flair','tap','5'],['onehand','One-hander','hold','6'],['onefoot','One-footer','hold','7'],['table','Tabletop','hold','8'],['nosedive','Nosedive','hold','9'],['layback','Layback','hold','0'],
- ['Menus'],['respawn','Respawn','tap','R'],['map','Map','tap','N'],['worlds','Worlds menu','tap','Tab'],['garage','Garage','tap','B'],['board','Leaderboard','tap','`'],
+ ['Menus'],['respawn','Respawn','tap','R'],['map','Map','tap','N'],['worlds','Worlds menu','tap','Tab'],['garage','Garage','tap','B'],['board','Leaderboard','tap','`'],['rocket','Rocket on/off (needs the rocket code)','tap','Right Shift'],
 ];
 const PAD_NAMES={b0:'A',b1:'B',b2:'X',b3:'Y',b4:'LB',b5:'RB',b6:'LT',b7:'RT',b8:'Back / View',b10:'L3 (press left stick)',b11:'R3 (press right stick)',b12:'D-pad ↑',b13:'D-pad ↓',b14:'D-pad ←',b15:'D-pad →',b16:'Guide',
   rsU:'Right stick ↑',rsD:'Right stick ↓',rsL:'Right stick ←',rsR:'Right stick →'};
@@ -414,7 +419,7 @@ const controlsList=()=>[
  ['Grabs (hold in the air)'],['U','No-hander'],['Y','Can-can'],['X','X-up'],['Z','Superman'],["'",'Nac-nac'],['[','Tuck no-hander'],[']','No-footer'],
  ['Ground & grinds'],['P','Powerslide (hold to keep sliding)'],['Q (hold)','Manual · Smith grind'],['E (hold)','Nose manual · Feeble grind'],['Land on a rail','50-50 grind'],
  ['Travel (on the ground): '+world.name],...areasIn(world).map(a=>[a.key,a.name]),
- ['Other'],['Tab','Worlds: Scoot Park, Night City, Super Tricks, Super Ramp'],['Backspace','Straight to the top of the Super Ramp'],['Enter','Chat (when riding with friends)'],['`','Leaderboard (the key left of 1)'],['Esc','Pause · Settings (controller buttons, graphics, sound)'],['N','Map + challenge locations'],['B','Garage: pick + customise your scooter'],['G','Graphics: Ultra / High / Fast'],['C','Camera distance'],['R','Respawn'],['T','Show/hide challenges'],['H','This list'],['M','Mute'],['Esc','Pause'],
+ ['Other'],['Tab','Worlds: Scoot Park, Night City, Super Tricks, Super Ramp'],['Backspace','Straight to the top of the Super Ramp'],['Right Shift','Rocket on/off, then hold push to blast (needs the rocket code)'],['Enter','Chat (when riding with friends)'],['`','Leaderboard (the key left of 1)'],['Esc','Pause · Settings (controller buttons, graphics, sound)'],['N','Map + challenge locations'],['B','Garage: pick + customise your scooter'],['G','Graphics: Ultra / High / Fast'],['C','Camera distance'],['R','Respawn'],['T','Show/hide challenges'],['H','This list'],['M','Mute'],['Esc','Pause'],
 ];
 function renderKeys(el){el.innerHTML=controlsList().map(c=>c.length===1?`<div class="sec">${c[0]}</div>`:`<div><kbd>${c[0]}</kbd><span>${c[1]}</span></div>`).join('');}
 renderKeys(document.getElementById('keysStart'));renderKeys(document.getElementById('keysHelp'));
@@ -1940,6 +1945,7 @@ function uiKey(code){
   else if(code==='KeyC')wideCam=!wideCam;
   else if(code==='KeyR'&&!paused)respawn();
   else if(code==='KeyT')trBox.classList.toggle('closed');
+  else if(code==='ShiftRight'&&!paused&&!overlay)toggleRocket();
   else if(code==='Backspace'&&!paused){if(world.id!=='super')setWorld('super');else{curArea=areasIn(world)[0];respawn(true);showArea(curArea,'Back to the top of');}}
   else if(TRAVEL_KEYS[code]!=null&&!paused){if(P.state!=='air'&&areasIn(world)[TRAVEL_KEYS[code]])travelPend={code,t:0.28};}
   else if(code==='KeyG'){quality=quality==='ultra'?'high':quality==='high'?'fast':'ultra';qualityChosen=true;try{localStorage.setItem('scootpark.quality',quality);}catch(e){}applyQuality();popup(QNAME[quality]+' graphics','Press G to switch');}
@@ -1991,7 +1997,7 @@ function startGame(){if(started)return;started=true;startEl.hidden=true;initAudi
 let padPrev={};
 function readInput(){
   const k=keys;
-  const inp={push:!!(k.KeyW||k.ArrowUp),brake:!!(k.KeyS||k.ArrowDown),steer:((k.KeyD||k.ArrowRight)?1:0)-((k.KeyA||k.ArrowLeft)?1:0),fast:!!(k.ShiftLeft||k.ShiftRight),
+  const inp={push:!!(k.KeyW||k.ArrowUp),brake:!!(k.KeyS||k.ArrowDown),steer:((k.KeyD||k.ArrowRight)?1:0)-((k.KeyA||k.ArrowLeft)?1:0),fast:!!(k.ShiftLeft||(k.ShiftRight&&!save.rocket)),
     ollie:pressed.has('Space'),ollieHeld:!!k.Space,whip:pressed.has('KeyJ'),bar:pressed.has('KeyK'),bri:pressed.has('KeyL'),back:pressed.has('KeyI'),front:pressed.has('KeyO'),
     whipHeld:!!k.KeyJ,barHeld:!!k.KeyK,nohand:!!k.KeyU,cancan:!!k.KeyY,manual:!!k.KeyQ,nose:!!k.KeyE,
     flair:pressed.has('KeyF'),heel:pressed.has('KeyV'),finger:pressed.has('Comma'),rewind:pressed.has('Period'),cash:pressed.has('Slash'),decade:pressed.has('Semicolon'),
@@ -2005,7 +2011,7 @@ function readInput(){
     for(const a of ['ollie','whip','bar','bri','back','front','flair','cash','decade','heel','finger','rewind','slide','dback','dfront','cork','inbri','fflair'])inp[a]=inp[a]||edge(a);
     for(const a of ['nohand','cancan','xup','superman','nacnac','tuck','nofoot','manual','nose','onehand','onefoot','table','nosedive','layback'])inp[a]=inp[a]||held(a);
     inp.ollieHeld=inp.ollieHeld||held('ollie');inp.whipHeld=inp.whipHeld||held('whip');inp.barHeld=inp.barHeld||held('bar');inp.slideHeld=inp.slideHeld||held('slide');
-    if(st.b9&&!padPrev.b9)uiKey(started?'Escape':'Enter');if(edge('respawn'))uiKey('KeyR');if(edge('map'))uiKey('KeyN');if(edge('worlds'))uiKey('Tab');if(edge('garage'))uiKey('KeyB');if(edge('board'))uiKey('Backquote');
+    if(st.b9&&!padPrev.b9)uiKey(started?'Escape':'Enter');if(edge('respawn'))uiKey('KeyR');if(edge('map'))uiKey('KeyN');if(edge('worlds'))uiKey('Tab');if(edge('garage'))uiKey('KeyB');if(edge('board'))uiKey('Backquote');if(edge('rocket'))toggleRocket();
     padPrev=st;}
   return inp;
 }
@@ -2096,6 +2102,7 @@ function groundStep(dt,inp){
   P.speed-=G*sn*dt*(pump?(P.speed*sn>0?0.8:1.15):1);
   const man=(inp.manual||inp.nose)&&Math.abs(P.speed)>2;
   if(P.pushContact&&!man&&!P.slide&&Math.abs(m)<0.4){const max=noLimit()?Infinity:(inp.fast?16:13)*STAT.speed,dir=P.speed<-0.5?-1:1;if(P.speed*dir<max)P.speed+=dir*(inp.fast?19:15.5)*STAT.speed*dt;}
+  P.rocketFire=false;if(rocketOn()&&inp.push&&!P.slide){const dir=P.speed<-0.5?-1:1;P.rocketFire=true;if(noLimit()||P.speed*dir<ROCKET_MAX)P.speed+=dir*ROCKET_ACC*dt;} // rocket thrust, uphill too
   if(inp.brake){const b=6*dt;P.speed=Math.abs(P.speed)<=b?0:P.speed-Math.sign(P.speed)*b;}
   const surf=surface(P.x,P.z);const fr=((surf==='grass'&&P.y<0.05&&P.y>-0.05)?1.5:surf==='dirt'?0.6:0.18)+(noLimit()?0:0.0036*P.speed*P.speed); // rolling resistance + air drag (no drag on the Super Ramp)
   {const d=fr*dt;P.speed=Math.abs(P.speed)<=d?0:P.speed-Math.sign(P.speed)*d;}
@@ -2202,11 +2209,11 @@ function update(dt){
     if(inp.flair)startFlip('Flair');if(inp.cash)startFlip('Cash Roll');if(inp.decade)startFlip('Decade');if(inp.dback)startFlip('Double Backflip');if(inp.dfront)startFlip('Double Frontflip');if(inp.cork)startFlip('Corkscrew');if(inp.inbri)startFlip('Inward Bri');if(inp.fflair)startFlip('Front Flair');if(inp.heel)startWhip('heel');if(inp.finger)startWhip('finger');if(inp.rewind)startWhip('rewind');}
   if(P.state==='ground'&&inp.slide&&!P.slide&&Math.abs(P.speed)>4){P.slide=true;P.slideT=0;P.slideDir=inp.steer?Math.sign(inp.steer):1;addCombo('Powerslide',150);sfx('slide');emit({kind:'slide',speed:Math.abs(P.speed)});}
   // push cycle: back foot steps off, plants, kicks back, returns to the deck
-  {const max=noLimit()?Infinity:(inp.fast?16:13)*STAT.speed,want=P.state==='ground'&&inp.push&&!P.slide&&!(inp.manual||inp.nose)&&!(P.charge>0)&&Math.abs(P.speed)<max-0.4;
+  {const max=noLimit()?Infinity:(inp.fast?16:13)*STAT.speed,want=P.state==='ground'&&inp.push&&!rocketOn()&&!P.slide&&!(inp.manual||inp.nose)&&!(P.charge>0)&&Math.abs(P.speed)<max-0.4;
    if(P.state!=='ground')P.pushPh=0;
    else if(want||P.pushPh>0){P.pushPh=(P.pushPh||0)+dt/((inp.fast?0.56:0.72)/Math.sqrt(STAT.speed));if(P.pushPh>=1)P.pushPh=want?P.pushPh-1+1e-4:0;}
    P.pushContact=want&&P.pushPh>0.25&&P.pushPh<0.68;}
-  let N=Math.min(12,Math.max(2,Math.ceil(dt*240)));if(noLimit()){const v=P.state==='air'?Math.hypot(P.vx,P.vy,P.vz):Math.abs(P.speed);N=Math.min(80,Math.max(N,Math.ceil(v*dt/0.15)));} // tiny steps at huge speed so nothing gets skipped
+  let N=Math.min(12,Math.max(2,Math.ceil(dt*240)));if(noLimit()||rocketOn()){const v=P.state==='air'?Math.hypot(P.vx,P.vy,P.vz):Math.abs(P.speed);N=Math.min(80,Math.max(N,Math.ceil(v*dt/0.15)));} // tiny steps at huge speed so nothing gets skipped
   const h=dt/N;
   for(let i=0;i<N;i++){
     if(P.state==='ground')groundStep(h,inp);else if(P.state==='air')airStep(h,inp);else if(P.state==='grind')grindStep(h);else if(P.state==='bail')bailStep(h);
@@ -2279,6 +2286,10 @@ function poseRider(dt){
     if(s===0&&fing>0.01){const rz=-0.27-PZ;T.free.set(rz*Math.sin(wa),0.16,rz*Math.cos(wa)+PZ);T.hand.lerp(T.free,fing);}
     T.hint.set(sx,-0.4,-0.6);rv(T.hint);ik(T.sh,T.hand,0.31,0.31,T.hint,T.j);setSeg(R.upper[s],T.sh,T.j);setSeg(R.fore[s],T.j,T.hand);R.elbow[s].position.copy(T.j);R.hand[s].position.copy(T.hand);
   }
+  // rocket pack on the back (only once the code is redeemed)
+  if(save.rocket||rocketG){if(!rocketG)rocketG=makeRocket();if(rocketG.parent!==R.inner)R.inner.add(rocketG);rocketG.visible=!!save.rocket;
+    if(save.rocket){T.j.set(0,0,-0.2);rv(T.j);rocketG.position.copy(T.hip).lerp(T.neck,0.45).add(T.j);rocketG.quaternion.copy(R.torso.quaternion);
+      const fire=rocketOn()&&P.state==='ground'&&P.rocketFire,fl=rocketG.userData.flame;fl.visible=rocketOn();const k=fire?1+Math.random()*0.5:0.22+Math.random()*0.06;fl.scale.set(fire?1:0.6,k,fire?1:0.6);}}
   // flips + bail tumble
   if(P.state==='bail'){const t=clamp(P.bailT/0.45,0,1);R.flip.rotation.set(-1.35*t,0,0.5*t*P.bailSide);}
   else if(f.on&&!dec&&!bri){const F=FLIP[f.type];R.flip.quaternion.setFromAxisAngle(F.axis,F.dir*smooth(f.p)*TAU*(F.turns||1));
@@ -2286,6 +2297,15 @@ function poseRider(dt){
   else if(anim.tt>0.01||anim.nd>0.01||anim.lb>0.01)R.flip.rotation.set((anim.nd-anim.lb)*0.85,0,anim.tt*1.25); // tabletop / nosedive / layback lean the whole rider + scooter
   else R.flip.quaternion.identity();
 }
+let rocketG=null;
+function makeRocket(){const g=new THREE.Group(),body=mat(0xd9dde3),red=mat(0xd9534f);
+  for(const sx of [-1,1]){const tube=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.36,14),body);tube.position.set(sx*0.07,0,0);g.add(tube);
+    const nose=new THREE.Mesh(new THREE.ConeGeometry(0.055,0.12,14),red);nose.position.set(sx*0.07,0.24,0);g.add(nose);
+    const noz=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.06,0.07,12),mat(0x3b3f47));noz.position.set(sx*0.07,-0.21,0);g.add(noz);}
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.1,0.02),red);fin.position.set(0,-0.12,-0.04);g.add(fin);
+  const fl=new THREE.Group();for(const sx of [-1,1]){const outer=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.7,12),new THREE.MeshBasicMaterial({color:0xff8a1f,transparent:true,opacity:.85,depthWrite:false}));outer.rotation.x=Math.PI;outer.position.set(sx*0.07,-0.35,0);fl.add(outer);
+    const inner=new THREE.Mesh(new THREE.ConeGeometry(0.03,0.42,10),new THREE.MeshBasicMaterial({color:0xfff3a0}));inner.rotation.x=Math.PI;inner.position.set(sx*0.07,-0.21,0);fl.add(inner);}
+  fl.position.y=-0.24;for(const m of fl.children)m.position.y+=0.24;g.add(fl);g.userData.flame=fl;g.traverse(o=>{if(o.isMesh&&o.material.type!=='MeshBasicMaterial')o.castShadow=true;});return g;}
 let camAng=0;const camPos=new V3(),camLook=new V3(),_q=new THREE.Quaternion();
 // dust for powerslides
 const dustTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
@@ -2386,7 +2406,7 @@ const loginEl=$('login'),boardEl=$('board'),NAME_RE=/^[A-Za-z0-9_]{3,16}$/;
 const nameEmail=n=>n.toLowerCase()+'@players.scoot-park.example.com';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const doneCount=()=>Object.keys(save.done).length;
-const blob=()=>({done:save.done,model:save.model,cfg:save.cfg,rider:save.rider,coins:save.coins,owned:save.owned,usedCodes:save.usedCodes,saleUntil:save.saleUntil,tuneOK:save.tuneOK,tune:save.tune,coinsSet:save.coinsSet});
+const blob=()=>({done:save.done,model:save.model,cfg:save.cfg,rider:save.rider,coins:save.coins,owned:save.owned,usedCodes:save.usedCodes,saleUntil:save.saleUntil,tuneOK:save.tuneOK,tune:save.tune,coinsSet:save.coinsSet,rocket:save.rocket});
 // Admin money reset: a newer progress.coinsSet stamp in the cloud beats this device's cash.
 function adoptReset(pr){if(pr&&(+pr.coinsSet||0)>(+save.coinsSet||0)){save.coinsSet=+pr.coinsSet;save.coins=pr.coins!=null?+pr.coins:150;persist();addCoins(0);return true;}return false;}
 function queueSync(){if(!sb||!me)return;clearTimeout(syncTimer);syncTimer=setTimeout(pushProgress,2500);}
@@ -2396,7 +2416,7 @@ async function pushProgress(){if(!sb||!me)return;
   if(error)console.warn('Scoot Park sync:',error.message);}
 function resetLocal(){score=0;bestCombo=0;save.done={};persist();renderChallenges();hudCache='';}
 function applyCloud(row,merge){const pr=row.progress||{};
-  save.owned=Object.assign({},pr.owned||{},save.owned);save.usedCodes=Object.assign({},pr.usedCodes||{},save.usedCodes);save.saleUntil=Math.max(save.saleUntil||0,pr.saleUntil||0);if(pr.tuneOK)save.tuneOK=true;if(pr.tune)save.tune=Object.assign({},pr.tune,save.tune);
+  save.owned=Object.assign({},pr.owned||{},save.owned);save.usedCodes=Object.assign({},pr.usedCodes||{},save.usedCodes);save.saleUntil=Math.max(save.saleUntil||0,pr.saleUntil||0);if(pr.tuneOK)save.tuneOK=true;if(pr.rocket){save.rocket=true;syncRocketBtn();}if(pr.tune)save.tune=Object.assign({},pr.tune,save.tune);
   if(merge){score=Math.max(score,row.total_score||0);bestCombo=Math.max(bestCombo,row.best_combo||0);save.done=Object.assign({},pr.done||{},save.done);save.coins=Math.max(save.coins||0,pr.coins||0);}
   else{score=row.total_score||0;bestCombo=row.best_combo||0;save.done=Object.assign({},pr.done||{});if(pr.coins!=null)save.coins=pr.coins;
     if(pr.model&&MODELS.some(m=>m.id===pr.model)){save.model=pr.model;save.cfg=Object.assign({},MODELS.find(m=>m.id===pr.model).cfg,pr.cfg||{});}
@@ -2739,10 +2759,12 @@ garEl.addEventListener('click',e=>{
 const CODES={'149rb46':()=>{addCoins(1000000);persist();if(garTab==='crates')renderGarage();return '+$1,000,000! Go open some crates.';},
   '1u875n5':()=>{save.usedCodes=save.usedCodes||{};if(save.usedCodes.half)return null;save.usedCodes.half=1;save.saleUntil=Date.now()+SALE_MIN*60000;persist();return `50% off all crates for ${SALE_MIN} minutes!`;},
   '1omvj69':()=>{save.owned=Object.assign({},save.owned,{rb_helmet:1,rb_beanie:1});save.rider.items=Object.assign({},save.rider.items,{head:'rb_helmet'});persist();applyRider();return 'Rad Bull helmet and beanie unlocked!';},
+  '1ajb6se':()=>{if(save.rocket)return null;save.rocket=true;save.rocketOn=true;persist();syncRocketBtn();return 'Rocket unlocked! Right Shift (or the Rocket button) turns it on and off. Hold push to blast.';},
   'naq7ic':()=>{save.tuneOK=true;save.tune=save.tune||{};persist();return 'Scooter tuning unlocked! Find it in the Scooter tab.';}};
 garEl.addEventListener('submit',e=>{if(e.target.id!=='codeForm')return;e.preventDefault();const h=codeHash($('codeIn').value);const f=(h==='149rb46'&&!(me&&String(me.username||'').toLowerCase()==='theo_thomas'))?null:CODES[h];
   const msg=f&&f();if(f&&!msg){$('codeMsg').textContent='You already used that code.';return;}
   if(f){renderGarage();popup('Code redeemed',msg,'gold');sfx('chime');}else{$('codeMsg').textContent='Nope, that code does not work.';$('codeIn').select();}});
+$('rocketBtn').onclick=e=>{e.currentTarget.blur();if(started&&!paused)toggleRocket();};syncRocketBtn();
 $('lockBtn').onclick=e=>{e.currentTarget.blur();if(started){garTab='locker';setOverlay('garage');}};
 // ---------------- loop
 respawn(true);if(save.world==='city')setWorld('city',true);
