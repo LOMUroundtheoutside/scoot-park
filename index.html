@@ -390,7 +390,7 @@ let world=WORLDS[0];
 const worldOf=(x,z)=>z>1500?'city':z<-6000?'super':z<-1500?'tricks':'park';
 const noLimit=()=>world.id==='super';
 // rocket: unlocked with a Locker code (save.rocket), switched on/off by the player (save.rocketOn); while on, holding push fires it
-const rocketOn=()=>!!(save.rocket&&save.rocketOn),ROCKET_MAX=55,ROCKET_ACC=45;
+const rocketOn=()=>!!(save.rocket&&save.rocketOn),ROCKET_MAX=55,ROCKET_ACC=45,ROCKET_AIR=30,ROCKET_LIFT=9;
 function syncRocketBtn(){const b=document.getElementById('rocketBtn');if(!b)return;b.hidden=!save.rocket;b.classList.toggle('on',rocketOn());b.textContent='Rocket '+(rocketOn()?'ON':'OFF');}
 function toggleRocket(){if(!save.rocket)return;save.rocketOn=!save.rocketOn;persist();syncRocketBtn();popup(save.rocketOn?'Rocket ON':'Rocket OFF',save.rocketOn?'Hold push to blast off':'Back to foot power',save.rocketOn?'gold':undefined);sfx('whoosh');} // Super Ramp world: no top speed, no drag, softer landings
 const areasIn=w=>AREAS.filter(a=>a.world===w.id);
@@ -419,7 +419,7 @@ const controlsList=()=>[
  ['Grabs (hold in the air)'],['U','No-hander'],['Y','Can-can'],['X','X-up'],['Z','Superman'],["'",'Nac-nac'],['[','Tuck no-hander'],[']','No-footer'],
  ['Ground & grinds'],['P','Powerslide (hold to keep sliding)'],['Q (hold)','Manual · Smith grind'],['E (hold)','Nose manual · Feeble grind'],['Land on a rail','50-50 grind'],
  ['Travel (on the ground): '+world.name],...areasIn(world).map(a=>[a.key,a.name]),
- ['Other'],['Tab','Worlds: Scoot Park, Night City, Super Tricks, Super Ramp'],['Backspace','Straight to the top of the Super Ramp'],['Right Shift','Rocket on/off, then hold push to blast (needs the rocket code)'],['Enter','Chat (when riding with friends)'],['`','Leaderboard (the key left of 1)'],['Esc','Pause · Settings (controller buttons, graphics, sound)'],['N','Map + challenge locations'],['B','Garage: pick + customise your scooter'],['G','Graphics: Ultra / High / Fast'],['C','Camera distance'],['R','Respawn'],['T','Show/hide challenges'],['H','This list'],['M','Mute'],['Esc','Pause'],
+ ['Other'],['Tab','Worlds: Scoot Park, Night City, Super Tricks, Super Ramp'],['Backspace','Straight to the top of the Super Ramp'],['Right Shift','Rocket on/off, then hold push to blast, in the air too (needs the rocket code)'],['Enter','Chat (when riding with friends)'],['`','Leaderboard (the key left of 1)'],['Esc','Pause · Settings (controller buttons, graphics, sound)'],['N','Map + challenge locations'],['B','Garage: pick + customise your scooter'],['G','Graphics: Ultra / High / Fast'],['C','Camera distance'],['R','Respawn'],['T','Show/hide challenges'],['H','This list'],['M','Mute'],['Esc','Pause'],
 ];
 function renderKeys(el){el.innerHTML=controlsList().map(c=>c.length===1?`<div class="sec">${c[0]}</div>`:`<div><kbd>${c[0]}</kbd><span>${c[1]}</span></div>`).join('');}
 renderKeys(document.getElementById('keysStart'));renderKeys(document.getElementById('keysHelp'));
@@ -2125,6 +2125,8 @@ function groundStep(dt,inp){
 }
 function airStep(dt,inp){
   const px=P.x,pz=P.z,py=P.y;
+  P.rocketFire=false;if(rocketOn()&&inp.push){const hs=Math.hypot(P.vx,P.vz);let dx=Math.sin(P.yaw),dz=Math.cos(P.yaw);if(hs>2){dx=P.vx/hs;dz=P.vz/hs;} // rocket in the air: pushes you along the way you are flying, with a bit of lift
+    P.rocketFire=true;if(noLimit()||hs<ROCKET_MAX){P.vx+=dx*ROCKET_AIR*dt;P.vz+=dz*ROCKET_AIR*dt;}P.vy+=ROCKET_LIFT*dt;}
   P.vy-=G*dt;if(!noLimit()){const k=1-0.0028*Math.hypot(P.vx,P.vy,P.vz)*dt;P.vx*=k;P.vz*=k;P.vy*=k;}P.x+=P.vx*dt;P.z+=P.vz*dt;P.y+=P.vy*dt;
   if(tryGrind(py,inp))return;
   const h=H(P.x,P.z);
@@ -2289,7 +2291,7 @@ function poseRider(dt){
   // rocket pack on the back (only once the code is redeemed)
   if(save.rocket||rocketG){if(!rocketG)rocketG=makeRocket();if(rocketG.parent!==R.inner)R.inner.add(rocketG);rocketG.visible=!!save.rocket;
     if(save.rocket){T.j.set(0,0,-0.2);rv(T.j);rocketG.position.copy(T.hip).lerp(T.neck,0.45).add(T.j);rocketG.quaternion.copy(R.torso.quaternion);
-      const fire=rocketOn()&&P.state==='ground'&&P.rocketFire,fl=rocketG.userData.flame;fl.visible=rocketOn();const k=fire?1+Math.random()*0.5:0.22+Math.random()*0.06;fl.scale.set(fire?1:0.6,k,fire?1:0.6);}}
+      const fire=rocketOn()&&(P.state==='ground'||P.state==='air')&&P.rocketFire,fl=rocketG.userData.flame;fl.visible=rocketOn();const k=fire?1+Math.random()*0.5:0.22+Math.random()*0.06;fl.scale.set(fire?1:0.6,k,fire?1:0.6);}}
   // flips + bail tumble
   if(P.state==='bail'){const t=clamp(P.bailT/0.45,0,1);R.flip.rotation.set(-1.35*t,0,0.5*t*P.bailSide);}
   else if(f.on&&!dec&&!bri){const F=FLIP[f.type];R.flip.quaternion.setFromAxisAngle(F.axis,F.dir*smooth(f.p)*TAU*(F.turns||1));
