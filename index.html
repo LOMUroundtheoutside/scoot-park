@@ -1609,6 +1609,47 @@ const ITEMS=[
  {id:'s_paua',name:'Pāua Kicks',slot:'shoes',pat:'paua',rarity:'epic',tags:['kiwi']},
  {id:'s_silver',name:'Chrome Kicks',slot:'shoes',pat:'silver',fin:'chrome',rarity:'legendary'},
  {id:'s_diamond',name:'Diamond Kicks',slot:'shoes',pat:'diamond',fin:'chrome',rarity:'mythic'},
+ // --- wave 3: 40 more (10 new patterns in every slot) for the Wild, Space and Holo crates
+ {id:'h_dots',name:'Polka Cap',slot:'head',kind:'cap',pat:'dots',a:'#ff4d5e',b:'#f2f2ee',rarity:'common'},
+ {id:'h_hazard',name:'Hazard Helmet',slot:'head',kind:'helmet',pat:'hazard',rarity:'common',tags:['wild']},
+ {id:'h_stars',name:'Star Beanie',slot:'head',kind:'beanie',pat:'stars',a:'#1b2a6b',b:'#ffd43b',rarity:'common',tags:['space']},
+ {id:'h_tiger',name:'Tiger Helmet',slot:'head',kind:'helmet',pat:'tiger',rarity:'rare',tags:['wild']},
+ {id:'h_slime',name:'Slime Beanie',slot:'head',kind:'beanie',pat:'slime',rarity:'rare',tags:['wild']},
+ {id:'h_sunset',name:'Sunset Cap',slot:'head',kind:'cap',pat:'sunset',rarity:'rare',tags:['space']},
+ {id:'h_ice',name:'Ice Helmet',slot:'head',kind:'helmet',pat:'ice',rarity:'epic',tags:['space']},
+ {id:'h_circuit',name:'Circuit Helmet',slot:'head',kind:'helmet',pat:'circuit',rarity:'epic',tags:['neon']},
+ {id:'h_fern',name:'Silver Fern Helmet',slot:'head',kind:'helmet',pat:'fern',fin:'chrome',rarity:'legendary',tags:['kiwi']},
+ {id:'h_holo',name:'Holo Helmet',slot:'head',kind:'helmet',pat:'holo',fin:'chrome',rarity:'mythic',tags:['holo']},
+ {id:'t_dots',name:'Polka Tee',slot:'top',kind:'tee',pat:'dots',a:'#ff4d5e',b:'#f2f2ee',rarity:'common'},
+ {id:'t_hazard',name:'Hazard Hoodie',slot:'top',kind:'hoodie',pat:'hazard',rarity:'common',tags:['wild']},
+ {id:'t_stars',name:'Star Tee',slot:'top',kind:'tee',pat:'stars',a:'#1b2a6b',b:'#ffd43b',rarity:'common',tags:['space']},
+ {id:'t_tiger',name:'Tiger Hoodie',slot:'top',kind:'hoodie',pat:'tiger',rarity:'rare',tags:['wild']},
+ {id:'t_slime',name:'Slime Tee',slot:'top',kind:'tee',pat:'slime',rarity:'rare',tags:['wild']},
+ {id:'t_sunset',name:'Sunset Tee',slot:'top',kind:'tee',pat:'sunset',rarity:'rare',tags:['space']},
+ {id:'t_ice',name:'Ice Hoodie',slot:'top',kind:'hoodie',pat:'ice',rarity:'epic',tags:['space']},
+ {id:'t_circuit',name:'Circuit Hoodie',slot:'top',kind:'hoodie',pat:'circuit',rarity:'epic',tags:['neon']},
+ {id:'t_fern',name:'Silver Fern Hoodie',slot:'top',kind:'hoodie',pat:'fern',rarity:'legendary',tags:['kiwi']},
+ {id:'t_holo',name:'Holo Hoodie',slot:'top',kind:'hoodie',pat:'holo',rarity:'mythic',tags:['holo']},
+ {id:'p_dots',name:'Polka Pants',slot:'pants',pat:'dots',a:'#ff4d5e',b:'#f2f2ee',rarity:'common'},
+ {id:'p_hazard',name:'Hazard Pants',slot:'pants',pat:'hazard',rarity:'common',tags:['wild']},
+ {id:'p_stars',name:'Star Pants',slot:'pants',pat:'stars',a:'#1b2a6b',b:'#ffd43b',rarity:'common',tags:['space']},
+ {id:'p_tiger',name:'Tiger Pants',slot:'pants',pat:'tiger',rarity:'rare',tags:['wild']},
+ {id:'p_slime',name:'Slime Pants',slot:'pants',pat:'slime',rarity:'rare',tags:['wild']},
+ {id:'p_sunset',name:'Sunset Pants',slot:'pants',pat:'sunset',rarity:'rare',tags:['space']},
+ {id:'p_ice',name:'Ice Pants',slot:'pants',pat:'ice',rarity:'epic',tags:['space']},
+ {id:'p_circuit',name:'Circuit Pants',slot:'pants',pat:'circuit',rarity:'epic',tags:['neon']},
+ {id:'p_fern',name:'Silver Fern Pants',slot:'pants',pat:'fern',rarity:'legendary',tags:['kiwi']},
+ {id:'p_holo',name:'Holo Pants',slot:'pants',pat:'holo',rarity:'mythic',tags:['holo']},
+ {id:'s_dots',name:'Polka Kicks',slot:'shoes',pat:'dots',a:'#ff4d5e',b:'#f2f2ee',rarity:'common'},
+ {id:'s_hazard',name:'Hazard Kicks',slot:'shoes',pat:'hazard',rarity:'common',tags:['wild']},
+ {id:'s_stars',name:'Star Kicks',slot:'shoes',pat:'stars',a:'#1b2a6b',b:'#ffd43b',rarity:'common',tags:['space']},
+ {id:'s_tiger',name:'Tiger Kicks',slot:'shoes',pat:'tiger',rarity:'rare',tags:['wild']},
+ {id:'s_slime',name:'Slime Kicks',slot:'shoes',pat:'slime',rarity:'rare',tags:['wild']},
+ {id:'s_sunset',name:'Sunset Kicks',slot:'shoes',pat:'sunset',rarity:'rare',tags:['space']},
+ {id:'s_ice',name:'Ice Kicks',slot:'shoes',pat:'ice',rarity:'epic',tags:['space']},
+ {id:'s_circuit',name:'Circuit Kicks',slot:'shoes',pat:'circuit',rarity:'epic',tags:['neon']},
+ {id:'s_fern',name:'Silver Fern Kicks',slot:'shoes',pat:'fern',fin:'chrome',rarity:'legendary',tags:['kiwi']},
+ {id:'s_holo',name:'Holo Kicks',slot:'shoes',pat:'holo',fin:'chrome',rarity:'mythic',tags:['holo']},
 ];
 const itemById=id=>ITEMS.find(x=>x.id===id);
 // patterns are drawn on canvases once and shared
@@ -1648,6 +1689,29 @@ function patTex(it){const key=it.pat+'|'+(it.a||'')+'|'+(it.b||'');if(patCache[k
     diamond(){g.fillStyle='#bff4ff';g.fillRect(0,0,256,256);const cs=['#e9fbff','#8fe6ff','#c8b4ff','#ffffff','#7fd0ff'];
       for(let y=0;y<256;y+=32)for(let x=0;x<256;x+=32){g.fillStyle=cs[(x/32+y/32*3)%cs.length];g.beginPath();g.moveTo(x,y);g.lineTo(x+32,y);g.lineTo(x+16,y+32);g.fill();g.fillStyle=cs[(x/32*2+y/32)%cs.length];g.beginPath();g.moveTo(x+16,y+32);g.lineTo(x+32,y);g.lineTo(x+32+16,y+32);g.fill();}
       g.fillStyle='#fff';for(let i=0;i<40;i++){const x=Math.random()*256,y=Math.random()*256;g.fillRect(x-1,y-5,2,10);g.fillRect(x-5,y-1,10,2);}},
+    dots(){g.fillStyle=A;g.fillRect(0,0,256,256);g.fillStyle=Bc;for(let y=0;y<8;y++)for(let x=0;x<8;x++){g.beginPath();g.arc(x*32+(y%2?16:0)+8,y*32+16,8,0,TAU);g.fill();}},
+    hazard(){g.fillStyle='#ffd43b';g.fillRect(0,0,256,256);g.fillStyle='#16171b';for(let i=-256;i<256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i+32,0);g.lineTo(i+288,256);g.lineTo(i+256,256);g.fill();}},
+    stars(){g.fillStyle=A;g.fillRect(0,0,256,256);g.fillStyle=Bc;const st=(cx,cy,r)=>{g.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,q=k%2?r*0.45:r;g.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q);}g.fill();};
+      for(let y=0;y<4;y++)for(let x=0;x<4;x++)st(x*64+(y%2?48:16),y*64+32,(x+y)%2?16:10);},
+    tiger(){g.fillStyle='#f08a1d';g.fillRect(0,0,256,256);g.fillStyle='#16110b';for(let y=-10;y<270;y+=30){for(const sd of [0,1]){g.beginPath();const x0=sd?256:0,d=sd?-1:1,w=70+Math.sin(y)*30;
+      g.moveTo(x0,y);g.quadraticCurveTo(x0+d*w*0.6,y+2,x0+d*w,y+16+Math.sin(y*2)*6);g.quadraticCurveTo(x0+d*w*0.5,y+14,x0,y+13);g.fill();}}},
+    slime(){g.fillStyle='#231a3a';g.fillRect(0,0,256,256);g.fillStyle='#7dff4f';g.shadowColor='#7dff4f';g.shadowBlur=10;g.fillRect(0,0,256,46);
+      for(let x=10;x<256;x+=34){const L=50+((x*37)%110),w=11+((x*13)%9);g.fillRect(x,40,w,L);g.beginPath();g.arc(x+w/2,40+L,w/2+3,0,TAU);g.fill();}},
+    sunset(){const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#3b1a6e');gr.addColorStop(.45,'#ff4d7e');gr.addColorStop(.75,'#ff9a3d');gr.addColorStop(1,'#ffd43b');g.fillStyle=gr;g.fillRect(0,0,256,256);
+      g.fillStyle='#fff3c4';g.beginPath();g.arc(128,170,46,0,TAU);g.fill();g.fillStyle='#2a1450';for(let y=150;y<256;y+=20)g.fillRect(0,y,256,5+(y-150)*0.06);},
+    ice(){const gr=g.createLinearGradient(0,0,256,256);gr.addColorStop(0,'#e9fbff');gr.addColorStop(1,'#6fc4ee');g.fillStyle=gr;g.fillRect(0,0,256,256);g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=3;
+      for(let i=0;i<16;i++){let x=Math.random()*256,y=Math.random()*256;g.beginPath();g.moveTo(x,y);for(let k=0;k<4;k++){x+=(Math.random()-.5)*90;y+=(Math.random()-.5)*90;g.lineTo(x,y);}g.stroke();}
+      g.strokeStyle='rgba(40,110,170,.45)';g.lineWidth=1.5;for(let i=0;i<10;i++){let x=Math.random()*256,y=Math.random()*256;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-.5)*120,y+(Math.random()-.5)*120);g.stroke();}},
+    circuit(){g.fillStyle='#0b1f1a';g.fillRect(0,0,256,256);g.strokeStyle='#40ffb0';g.fillStyle='#40ffb0';g.shadowColor='#40ffb0';g.shadowBlur=8;g.lineWidth=3;
+      for(let i=0;i<22;i++){let x=Math.floor(Math.random()*16)*16+8,y=Math.floor(Math.random()*16)*16+8;g.beginPath();g.arc(x,y,4,0,TAU);g.fill();g.beginPath();g.moveTo(x,y);
+        for(let k=0;k<3;k++){if(k%2)y+=(Math.random()<.5?-1:1)*32;else x+=(Math.random()<.5?-1:1)*48;g.lineTo(x,y);}g.stroke();g.beginPath();g.arc(x,y,4,0,TAU);g.fill();}},
+    fern(){g.fillStyle='#101216';g.fillRect(0,0,256,256);g.strokeStyle='#e6ebf2';g.fillStyle='#e6ebf2';g.lineCap='round';
+      const frond=(x0,y0,ang,L)=>{g.save();g.translate(x0,y0);g.rotate(ang);g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(L*0.5,-L*0.12,L,0);g.stroke();
+        for(let t=0.08;t<1;t+=0.085){const x=L*t,y=-L*0.24*t*(1-t),l=L*0.2*(1-t)+4;for(const sd of [-1,1]){g.beginPath();g.ellipse(x+l*0.25,y+sd*l*0.5,l*0.55,l*0.16,sd*1.1,0,TAU);g.fill();}}g.restore();};
+      frond(20,110,-0.25,215);frond(236,236,Math.PI-0.25,215);},
+    holo(){const cs=['#ff5fd2','#ffd43b','#5fffd0','#5fa8ff','#b06bff','#ff5fd2'];const gr=g.createLinearGradient(0,0,256,256);cs.forEach((c2,i)=>gr.addColorStop(i/(cs.length-1),c2));g.fillStyle=gr;g.fillRect(0,0,256,256);
+      for(let i=-256;i<256;i+=24){g.fillStyle=`rgba(255,255,255,${0.12+((i/24)&1)*0.2})`;g.beginPath();g.moveTo(i,256);g.lineTo(i+10,256);g.lineTo(i+266,0);g.lineTo(i+256,0);g.fill();}
+      g.fillStyle='#fff';for(let i=0;i<50;i++){const x=Math.random()*256,y=Math.random()*256,r=2+Math.random()*4;g.fillRect(x-0.75,y-r,1.5,2*r);g.fillRect(x-r,y-0.75,2*r,1.5);}},
     // "Rad Bull": our own parody design (navy and silver, a red bull in front of a yellow sun). Not the real brand's logo.
     radbull(){g.fillStyle='#14204a';g.fillRect(0,0,256,256);g.fillStyle='#c9ced8';g.fillRect(0,196,256,60);g.fillStyle='#d6142c';g.fillRect(0,190,256,6);
       const logo=(cx,cy,s)=>{g.save();g.translate(cx,cy);g.scale(s,s);g.fillStyle='#ffcc1a';g.beginPath();g.arc(0,-4,22,0,TAU);g.fill();
@@ -1669,6 +1733,9 @@ const CRATES=[
  {id:'kiwi',name:'Kiwi Crate',price:500,col:'#7bd389',tag:'kiwi',odds:{rare:50,epic:35,legendary:13,mythic:2}},
  {id:'legend',name:'Legend Crate',price:900,col:'#ffb52e',odds:{rare:35,epic:43,legendary:20,mythic:2}},
  {id:'mythic',name:'Mythic Crate',price:2500,col:'#ff3df2',odds:{epic:40,legendary:45,mythic:15}},
+ {id:'wild',name:'Wild Crate',price:250,col:'#f08a1d',tag:'wild',desc:'Tiger, slime and hazard gear',odds:{common:50,rare:42,epic:8}},
+ {id:'space',name:'Space Crate',price:450,col:'#8fb4ff',tag:'space',desc:'Stars, sunsets and ice',odds:{common:30,rare:38,epic:27,legendary:5}},
+ {id:'holo',name:'Holo Crate',price:3000,col:'#5fffd0',tag:'holo',desc:'Shiny holographic gear',odds:{epic:35,legendary:40,mythic:25}},
 ];
 
 function applyRider(){const r=save.rider,eq=r.items||{},I=k=>eq[k]&&itemById(eq[k]);const hi=I('head'),ti=I('top'),pi=I('pants'),si=I('shoes');
@@ -2646,7 +2713,7 @@ function cratesHTML(){let h=(saleLeft()>0?`<div class="sale">50% OFF all crates 
     h+=`<div class="reveal multi" style="--rc:${R0.col}"><b>${st.n} × ${st.cr.name}</b><small>${nw} new · best: <span style="color:${R0.col}">${R0.name} ${st.best.item.name}</span>${st.refund?` · +$${fmt(st.refund)} back for duplicates`:''}</small>
       <div class="igrid">${st.res.map(r=>{const it=r.item,rc=RARITY[it.rarity];return `<button type="button" class="icard${r===st.best?' best':''}" data-item="${it.id}" style="--rc:${rc.col}"><span class="isw" style="${itemSwatch(it)}"></span><b>${it.name}</b><small style="color:${rc.col}">${rc.name}${r.dup?' · dupe':' · NEW'}</small></button>`;}).join('')}</div>
       <p class="note" style="margin:2px 0 0">Tap one to wear or ride it.</p><div class="rbtns"><button type="button" class="go alt" id="rOk">Nice</button></div></div>`;}
-  h+=`<div class="crates">`+CRATES.map(c=>`<div class="ccard" style="--cc:${c.col}"><span class="crate"></span><b>${c.name}</b>${c.tag?`<small style="color:${c.col}">${c.tag==='neon'?'Neon, lightning and pixel gear':'Kiwi gear: koru, pāua, native birds'}</small>`:''}<small>${Object.entries(c.odds).map(([k,v])=>`<i style="color:${RARITY[k].col}">${RARITY[k].name} ${v}%</i>`).join(' ')}</small>
+  h+=`<div class="crates">`+CRATES.map(c=>`<div class="ccard" style="--cc:${c.col}"><span class="crate"></span><b>${c.name}</b>${c.tag?`<small style="color:${c.col}">${c.desc||(c.tag==='neon'?'Neon, lightning and pixel gear':'Kiwi gear: koru, pāua, native birds')}</small>`:''}<small>${Object.entries(c.odds).map(([k,v])=>`<i style="color:${RARITY[k].col}">${RARITY[k].name} ${v}%</i>`).join(' ')}</small>
     <button type="button" class="go${(save.coins||0)<priceOf(c)?' alt':''}" data-crate="${c.id}" data-n="1">${!crateLeft(c)?'All collected':(saleLeft()>0?`<s>$${c.price}</s> `:'')+'$'+fmt(priceOf(c))}</button>
     <div class="multi-n">${[5,10].map(k=>`<button type="button" class="mn${(save.coins||0)<priceOf(c)*k?' poor':''}" data-crate="${c.id}" data-n="${k}">×${k}<i>$${fmt(priceOf(c)*k)}</i></button>`).join('')}</div></div>`).join('')+`</div>`;
   const all=crateItems(),got=all.filter(i=>owns(i.id)).length;
