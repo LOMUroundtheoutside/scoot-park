@@ -412,7 +412,7 @@ const controlsList=()=>[
  ['Grabs (hold in the air)'],['U','No-hander'],['Y','Can-can'],['X','X-up'],['Z','Superman'],["'",'Nac-nac'],['[','Tuck no-hander'],[']','No-footer'],
  ['Ground & grinds'],['P','Powerslide (hold to keep sliding)'],['Q (hold)','Manual · Smith grind'],['E (hold)','Nose manual · Feeble grind'],['Land on a rail','50-50 grind'],
  ['Travel: '+world.name],...areasIn(world).map(a=>[a.key,a.name]),
- ['Other'],['Tab','Worlds: Scoot Park, Night City, Super Tricks, Super Ramp'],['Enter','Chat (when riding with friends)'],['`','Leaderboard (the key left of 1)'],['Esc','Pause · Settings (controller buttons, graphics, sound)'],['N','Map + challenge locations'],['B','Garage: pick + customise your scooter'],['G','Graphics: Ultra / High / Fast'],['C','Camera distance'],['R','Respawn'],['T','Show/hide challenges'],['H','This list'],['M','Mute'],['Esc','Pause'],
+ ['Other'],['Tab','Worlds: Scoot Park, Night City, Super Tricks, Super Ramp'],['Backspace','Straight to the top of the Super Ramp'],['Enter','Chat (when riding with friends)'],['`','Leaderboard (the key left of 1)'],['Esc','Pause · Settings (controller buttons, graphics, sound)'],['N','Map + challenge locations'],['B','Garage: pick + customise your scooter'],['G','Graphics: Ultra / High / Fast'],['C','Camera distance'],['R','Respawn'],['T','Show/hide challenges'],['H','This list'],['M','Mute'],['Esc','Pause'],
 ];
 function renderKeys(el){el.innerHTML=controlsList().map(c=>c.length===1?`<div class="sec">${c[0]}</div>`:`<div><kbd>${c[0]}</kbd><span>${c[1]}</span></div>`).join('');}
 renderKeys(document.getElementById('keysStart'));renderKeys(document.getElementById('keysHelp'));
@@ -1375,7 +1375,7 @@ function applyWorldLook(){const L=world.light,ul=quality==='ultra',city=world.id
 function setWorld(id,quiet){const w=WORLDS.find(x=>x.id===id);if(!w)return;const changed=w!==world;world=w;save.world=id;
   applyWorldLook();if(changed)scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;});
   curArea=areasIn(world)[0];respawn(true);renderChallenges();mpRetrack();renderKeys($('keysHelp'));
-  $('hint').textContent=id!=='park'?`H controls · 1–${areasIn(world).length} travel · Tab worlds · Esc pause · R respawn`:'H controls · 1–9, 0 - = \\ travel · Tab worlds · Esc pause · R respawn';
+  $('hint').textContent=id!=='park'?`H controls · 1–${areasIn(world).length} travel · Tab worlds · Backspace Super Ramp · Esc pause · R respawn`:'H controls · 1–9, 0 - = \\ travel · Tab worlds · Esc pause · R respawn';
   if(!quiet){showArea(curArea,'Welcome to '+world.name);persist();}}
 applyQuality();
 function renderFrame(){if(quality==='ultra'&&composer)composer.render();else renderer.render(scene,camera);}
@@ -1868,6 +1868,7 @@ function uiKey(code){
   else if(code==='KeyC')wideCam=!wideCam;
   else if(code==='KeyR'&&!paused)respawn();
   else if(code==='KeyT')trBox.classList.toggle('closed');
+  else if(code==='Backspace'&&!paused){if(world.id!=='super')setWorld('super');else{curArea=areasIn(world)[0];respawn(true);showArea(curArea,'Back to the top of');}}
   else if(TRAVEL_KEYS[code]!=null&&!paused){const a=areasIn(world)[TRAVEL_KEYS[code]];if(a){curArea=a;respawn(true);showArea(a,'Travelled to');}}
   else if(code==='KeyG'){quality=quality==='ultra'?'high':quality==='high'?'fast':'ultra';qualityChosen=true;try{localStorage.setItem('scootpark.quality',quality);}catch(e){}applyQuality();popup(QNAME[quality]+' graphics','Press G to switch');}
 }
