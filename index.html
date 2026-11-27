@@ -374,8 +374,8 @@ for(const a of TRICK_AREAS){a.world='tricks';a.r=[a.r[0],a.r[1]-3000,a.r[2],a.r[
 for(const a of CITY_AREAS){a.world='city';a.r=[a.r[0],a.r[1]+CZ,a.r[2],a.r[3]+CZ];a.spawn=[a.spawn[0],a.spawn[1]+CZ,a.spawn[2]];AREAS.push(a);}
 for(const a of TRICK_AREAS)AREAS.push(a);
 // Super Ramp world: one giant ski-jump style ramp, 6 km north of the Super Tricks world
-const SZ=-16000,SUPER_K=2.5,SUPER_B={x0:-80,x1:80,z0:SZ-1320,z1:SZ+1780}; // SUPER_K scales the whole ramp
-for(const a of [{key:'1',name:'Super Ramp',r:[-80,SZ-720,80,SZ+1780],spawn:[0,SZ+1740,Math.PI]},{key:'2',name:'Brake Zone',r:[-80,SZ-1320,80,SZ-720],spawn:[0,SZ-740,Math.PI]}]){a.world='super';AREAS.push(a);}
+const SZ=-16000,SUPER_K=2.5,SUPER_S={x0:-80,x1:80,z0:SZ-1320,z1:SZ+1780},SUPER_B={x0:-4000,x1:4000,z0:SZ-4000,z1:SZ+4000}; // SUPER_K scales the whole ramp; SUPER_S = the ramp strip, SUPER_B = the whole 8 km x 8 km world
+for(const a of [{key:'1',name:'Super Ramp',r:[-80,SZ-720,80,SZ+1780],spawn:[0,SZ+1740,Math.PI]},{key:'2',name:'Brake Zone',r:[-80,SZ-1320,80,SZ-720],spawn:[0,SZ-740,Math.PI]},{key:'3',name:'Rocket Flats',r:[-4000,SZ-4000,4000,SZ+4000],spawn:[400,SZ+3500,Math.PI]}]){a.world='super';AREAS.push(a);}
 const WORLDS=[
  {id:'park',name:'Scoot Park',sub:'Sunny skatepark district + real NZ parks',bounds:W,bg:'#6e9748',
   light:{hemi:.62,hemiU:.36,sun:.72,sunU:1.0,hemiC:0xdcecff,hemiG:0x6a5c46,sunC:0xfff0d4,fog:0xcfe3ec,fogN:150,fogF:620,bloom:.22,exp:1.0}},
@@ -383,8 +383,8 @@ const WORLDS=[
   light:{hemi:.3,hemiU:.22,sun:.22,sunU:.3,hemiC:0x8090d8,hemiG:0x2a2038,sunC:0xb8c8ff,fog:0x141a33,fogN:70,fogF:430,bloom:.55,exp:1.08}},
  {id:'tricks',name:'Super Tricks',sub:'Packed with ramps, big air and grinds everywhere',bounds:{x0:-100,x1:100,z0:-3100,z1:-2900},bg:'#bdb6a8',
   light:{hemi:.6,hemiU:.36,sun:.85,sunU:1.1,hemiC:0xffe6c8,hemiG:0x6b5040,sunC:0xffc27a,fog:0xf0c49a,fogN:140,fogF:560,bloom:.3,exp:1.0}},
- {id:'super',name:'Super Ramp',sub:'One giant ramp, 750 m tall and 2.5 km long. No speed limit.',bounds:SUPER_B,bg:'#8fae6a',far:9000,
-  light:{hemi:.62,hemiU:.36,sun:.72,sunU:1.0,hemiC:0xdcecff,hemiG:0x6a5c46,sunC:0xfff0d4,fog:0xcfe3ec,fogN:1200,fogF:8000,bloom:.22,exp:1.0}},
+ {id:'super',name:'Super Ramp',sub:'One giant ramp, 750 m tall, on 8 km of open flats. No speed limit.',bounds:SUPER_B,ms:0.25,bg:'#a8a59c',far:11000,
+  light:{hemi:.62,hemiU:.36,sun:.72,sunU:1.0,hemiC:0xdcecff,hemiG:0x6a5c46,sunC:0xfff0d4,fog:0xcfe3ec,fogN:1500,fogF:10000,bloom:.22,exp:1.0}},
 ];
 let world=WORLDS[0];
 const worldOf=(x,z)=>z>1500?'city':z<-6000?'super':z<-1500?'tricks':'park';
@@ -1209,7 +1209,7 @@ const tricksSkyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:fals
 // ---------------- Super Ramp world: drop in from 750 m, fly off the lip, land on the hill, stop in the brake zone
 const SUPER_LIFT={x:30,z:SZ-1270},SUPER_TOP=SZ+700*SUPER_K,SUPER_LIP=SUPER_TOP-342*SUPER_K,SUPER_END=SUPER_TOP-982.05*SUPER_K,SUPER_BRAKE=SZ-900;
 {
-  const B=SUPER_B,K=SUPER_K,END=SUPER_END,LEN=B.z1-B.z0,WID=B.x1-B.x0,CS=1;
+  const B=SUPER_S,BB=SUPER_B,K=SUPER_K,END=SUPER_END,LEN=B.z1-B.z0,WID=B.x1-B.x0,CS=1;
   // ground: plain concrete with a painted run-out and a striped brake zone
   const tc=document.createElement('canvas');tc.width=WID*CS;tc.height=LEN*CS;const g=tc.getContext('2d');const X=x=>(x-B.x0)*CS,Y=z=>(z-B.z0)*CS;
   g.fillStyle='#b9b4a8';g.fillRect(0,0,tc.width,tc.height);
@@ -1222,11 +1222,19 @@ const SUPER_LIFT={x:30,z:SZ-1270},SUPER_TOP=SZ+700*SUPER_K,SUPER_LIP=SUPER_TOP-3
   const tex=new THREE.CanvasTexture(tc);tex.anisotropy=maxAniso;WORLDS[3].groundImg=tc;
   const pg=new THREE.PlaneGeometry(WID,LEN);pg.rotateX(-Math.PI/2);const gm=new THREE.Mesh(pg,new THREE.MeshLambertMaterial({map:tex}));gm.position.set(0,0,(B.z0+B.z1)/2);gm.receiveShadow=true;scene.add(gm);
   {const pos=pg.attributes.position,uv=pg.attributes.uv;for(let i=0;i<pos.count;i++)uv.setXY(i,(pos.getX(i)-B.x0)/WID,1-(pos.getZ(i)+LEN/2)/LEN);}
-  const cz0=(B.z0+B.z1)/2,fs=new THREE.Shape();fs.moveTo(-9500,-(cz0-9500));fs.lineTo(9500,-(cz0-9500));fs.lineTo(9500,-(cz0+9500));fs.lineTo(-9500,-(cz0+9500));fs.lineTo(-9500,-(cz0-9500));
-  const fh=new THREE.Path();fh.moveTo(B.x0,-B.z0);fh.lineTo(B.x1,-B.z0);fh.lineTo(B.x1,-B.z1);fh.lineTo(B.x0,-B.z1);fh.lineTo(B.x0,-B.z0);fs.holes.push(fh);
+  const cz0=(B.z0+B.z1)/2,fs=new THREE.Shape();fs.moveTo(-11500,-(SZ-11500));fs.lineTo(11500,-(SZ-11500));fs.lineTo(11500,-(SZ+11500));fs.lineTo(-11500,-(SZ+11500));fs.lineTo(-11500,-(SZ-11500));
+  const rectPath=(P2,R)=>{P2.moveTo(R.x0,-R.z0);P2.lineTo(R.x1,-R.z0);P2.lineTo(R.x1,-R.z1);P2.lineTo(R.x0,-R.z1);P2.lineTo(R.x0,-R.z0);return P2;};
+  fs.holes.push(rectPath(new THREE.Path(),BB));
+  // Rocket Flats: 8 km x 8 km of open concrete with a 50 m grid so you can feel the speed
+  {const gc=document.createElement('canvas');gc.width=gc.height=256;const q=gc.getContext('2d');q.fillStyle='#a8a59c';q.fillRect(0,0,256,256);
+   q.strokeStyle='rgba(60,58,52,.28)';q.lineWidth=1;for(let i=1;i<5;i++){q.beginPath();q.moveTo(i*51.2,0);q.lineTo(i*51.2,256);q.moveTo(0,i*51.2);q.lineTo(256,i*51.2);q.stroke();}
+   q.strokeStyle='rgba(255,255,255,.75)';q.lineWidth=5;q.strokeRect(0,0,256,256);
+   const gt=new THREE.CanvasTexture(gc);gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(1/50,1/50);gt.anisotropy=maxAniso;
+   const sh=rectPath(new THREE.Shape(),BB);sh.holes.push(rectPath(new THREE.Path(),B));const sg=new THREE.ShapeGeometry(sh);sg.rotateX(-Math.PI/2);
+   const fm=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({map:gt}));fm.receiveShadow=true;scene.add(fm);}
   const fg=new THREE.ShapeGeometry(fs);fg.rotateX(-Math.PI/2);const far=new THREE.Mesh(fg,mat(0x8fae6a));far.position.y=-0.01;scene.add(far);
-  for(let i=0;i<70;i++){const a=i/70*TAU+Math.random()*0.2,d=1500+Math.random()*5000,r=250+Math.random()*650,h=80+Math.random()*320;const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,10,0,TAU,0,Math.PI/2),mat(Math.random()<.5?0x7f9a5c:0x93a868));
-    const hx=Math.cos(a)*d;m.scale.set(r,h,r*0.8);m.position.set(Math.abs(hx)<r+150?(hx<0?-1:1)*(r+150):hx,-1,cz0+Math.sin(a)*d);scene.add(m);}
+  for(let i=0;i<70;i++){const a=i/70*TAU+Math.random()*0.2,d=6200+Math.random()*3000,r=400+Math.random()*900,h=120+Math.random()*450;const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,10,0,TAU,0,Math.PI/2),mat(Math.random()<.5?0x7f9a5c:0x93a868));
+    const hx=Math.cos(a)*d;m.scale.set(r,h,r*0.8);m.position.set(hx,-1,SZ+Math.sin(a)*d);scene.add(m);}
   // the ramp profile: deck, steep in-run, curved kick up to the lip, then a landing hill shaped like the flight path
   const low=191.35,top=low+108,prof=[[0,top],[12,top],[117,top-63]];
   for(let u=145;u>=-75;u-=5)prof.push([267-u,low+0.002*u*u]);
@@ -1249,8 +1257,8 @@ const SUPER_LIFT={x:30,z:SZ-1270},SUPER_TOP=SZ+700*SUPER_K,SUPER_LIP=SUPER_TOP-3
     const tx=new THREE.CanvasTexture(c);tx.anisotropy=maxAniso;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));m.position.set(0,y+6+w/8,z);scene.add(m);
     for(const s of [-1,1]){const po=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,6+w/4,8),mat(0x3b3f47));po.position.set(s*w/2,y+(6+w/4)/2,z);scene.add(po);}};
   sign('SUPER RAMP','#ff4d5e',SUPER_TOP-11*K,topH,RW);sign('NO SPEED LIMIT','#12141b',SUPER_TOP-200*K,hAt(200*K),RW);sign('SEND IT','#3f7fbf',SUPER_LIP+40*K,hAt(302*K),RW);sign('BRAKE ZONE','#d9534f',SUPER_BRAKE,0,40);
-  // walls round the flat and the lift pad back to the top
-  const WC=0x9a9488;box(0,B.z0+0.6,WID,1.2,1.6,0,WC,null,{noGraf:true});box(B.x0+0.6,(B.z0+END)/2,1.2,END-B.z0,1.6,0,WC,null,{noGraf:true});box(B.x1-0.6,(B.z0+END)/2,1.2,END-B.z0,1.6,0,WC,null,{noGraf:true});
+  // lift pad back to the top
+  // no walls: the flats carry on for kilometres in every direction
   {const g2=new THREE.Group();const col=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,60,20,1,true),new THREE.MeshBasicMaterial({color:0x40d6c8,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));col.position.y=30;g2.add(col);
    const pad=new THREE.Mesh(new THREE.CylinderGeometry(2,2,0.06,24),mat(0x40d6c8));pad.position.y=0.03;g2.add(pad);g2.position.set(SUPER_LIFT.x,0,SUPER_LIFT.z);scene.add(g2);}
 }
@@ -2106,7 +2114,7 @@ function groundStep(dt,inp){
   if(inp.brake){const b=6*dt;P.speed=Math.abs(P.speed)<=b?0:P.speed-Math.sign(P.speed)*b;}
   const surf=surface(P.x,P.z);const fr=((surf==='grass'&&P.y<0.05&&P.y>-0.05)?1.5:surf==='dirt'?0.6:0.18)+(noLimit()?0:0.0036*P.speed*P.speed); // rolling resistance + air drag (no drag on the Super Ramp)
   {const d=fr*dt;P.speed=Math.abs(P.speed)<=d?0:P.speed-Math.sign(P.speed)*d;}
-  if(noLimit()&&P.z<SUPER_BRAKE&&P.y<0.5){P.speed*=Math.exp(-1.3*dt);const b=10*dt;if(!inp.push)P.speed=Math.abs(P.speed)<=b?0:P.speed-Math.sign(P.speed)*b;} // brake zone soaks up the speed
+  if(noLimit()&&P.z<SUPER_BRAKE&&P.z>SUPER_S.z0&&Math.abs(P.x)<40&&P.y<0.5&&!(rocketOn()&&inp.push)){P.speed*=Math.exp(-1.3*dt);const b=10*dt;if(!inp.push)P.speed=Math.abs(P.speed)<=b?0:P.speed-Math.sign(P.speed)*b;} // brake zone soaks up the speed
   const dist=P.speed*cs*dt,nx=P.x+fx*dist,nz=P.z+fz*dist,hn=H(nx,nz);
   if(hn>P.y+0.32){
     // glance along walls instead of stopping dead; only a head-on hit bounces (or bails when fast)
@@ -2386,11 +2394,12 @@ WORLDS[0].mini=miniBase;
 {const B=WORLDS[2].bounds,c=document.createElement('canvas');c.width=(B.x1-B.x0)*MB_S;c.height=(B.z1-B.z0)*MB_S;const g=c.getContext('2d'),s=MB_S,X=x=>(x-B.x0)*s,Z=z=>(z-B.z0)*s;
   g.drawImage(WORLDS[2].groundImg,0,0,c.width,c.height);mapBits(g,s,X,Z,B);
   g.fillStyle='#40d6c8';g.beginPath();g.arc(X(TR_LIFT.x),Z(TR_LIFT.z),2.2*s,0,TAU);g.fill();WORLDS[2].mini=c;}
-{const B=WORLDS[3].bounds,c=document.createElement('canvas');c.width=(B.x1-B.x0)*MB_S;c.height=(B.z1-B.z0)*MB_S;const g=c.getContext('2d'),s=MB_S,X=x=>(x-B.x0)*s,Z=z=>(z-B.z0)*s;
-  g.drawImage(WORLDS[3].groundImg,0,0,c.width,c.height);mapBits(g,s,X,Z,B);
+{const B=WORLDS[3].bounds,S2=SUPER_S,s=WORLDS[3].ms,c=document.createElement('canvas');c.width=(B.x1-B.x0)*s;c.height=(B.z1-B.z0)*s;const g=c.getContext('2d'),X=x=>(x-B.x0)*s,Z=z=>(z-B.z0)*s;
+  g.fillStyle='#a8a59c';g.fillRect(0,0,c.width,c.height);g.strokeStyle='rgba(60,58,52,.25)';g.lineWidth=1;for(let v=0;v<=8000;v+=500){g.beginPath();g.moveTo(v*s,0);g.lineTo(v*s,c.height);g.moveTo(0,v*s);g.lineTo(c.width,v*s);g.stroke();}
+  g.drawImage(WORLDS[3].groundImg,X(S2.x0),Z(S2.z0),(S2.x1-S2.x0)*s,(S2.z1-S2.z0)*s);mapBits(g,s,X,Z,B);
   g.fillStyle='#40d6c8';g.beginPath();g.arc(X(SUPER_LIFT.x),Z(SUPER_LIFT.z),2.2*s,0,TAU);g.fill();WORLDS[3].mini=c;}
 function drawMini(){
-  const k=MS/180,s=MB_S;mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,MS,MS);
+  const k=MS/180,s=world.ms||MB_S;mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,MS,MS);
   mg.save();mg.beginPath();mg.arc(MS/2,MS/2,MS/2,0,TAU);mg.clip();mg.fillStyle=world.bg;mg.fillRect(0,0,MS,MS);const WB=world.bounds;
   mg.setTransform(-k/s,0,0,-k/s,MS/2+(P.x-WB.x0)*k,MS/2+(P.z-WB.z0)*k);mg.drawImage(world.mini,0,0);mg.setTransform(1,0,0,1,0,0);
   for(const c of CH){if(!c.zone||save.done[c.id]||worldOf(c.zone[0],c.zone[1])!==world.id)continue;let mx=MS/2+(P.x-c.zone[0])*k,my=MS/2+(P.z-c.zone[1])*k;const dx=mx-MS/2,dy=my-MS/2,dd=Math.hypot(dx,dy),lim=MS/2-12;
@@ -2621,7 +2630,7 @@ const bigmap=$('bigmap'),bmg=bigmap.getContext('2d'),mapCh=$('mapCh');let mapHL=
 function drawBigMap(){
   const B=world.bounds,S=bigmap.width,SH=bigmap.height,k=Math.min(S/(B.x1-B.x0),SH/(B.z1-B.z0)),ox=(S-(B.x1-B.x0)*k)/2,oz=(SH-(B.z1-B.z0)*k)/2,X=x=>ox+(B.x1-x)*k,Z=z=>oz+(B.z1-z)*k;
   bmg.setTransform(1,0,0,1,0,0);bmg.fillStyle=world.bg;bmg.fillRect(0,0,S,SH);
-  bmg.setTransform(-k/MB_S,0,0,-k/MB_S,ox+(B.x1-B.x0)*k,oz+(B.z1-B.z0)*k);bmg.drawImage(world.mini,0,0);bmg.setTransform(1,0,0,1,0,0);
+  bmg.setTransform(-k/(world.ms||MB_S),0,0,-k/(world.ms||MB_S),ox+(B.x1-B.x0)*k,oz+(B.z1-B.z0)*k);bmg.drawImage(world.mini,0,0);bmg.setTransform(1,0,0,1,0,0);
   bmg.textAlign='center';bmg.textBaseline='middle';
   for(const a of areasIn(world)){const cx=X((a.r[0]+a.r[2])/2),cz=Z((a.r[1]+a.r[3])/2);bmg.strokeStyle='rgba(255,255,255,.35)';bmg.lineWidth=2;bmg.setLineDash([8,6]);
     bmg.strokeRect(X(a.r[2]),Z(a.r[3]),(a.r[2]-a.r[0])*k,(a.r[3]-a.r[1])*k);bmg.setLineDash([]);
