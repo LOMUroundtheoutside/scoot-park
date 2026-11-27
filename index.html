@@ -265,6 +265,7 @@ kbd{font-family:var(--hud);font-weight:700;background:var(--chip);border-bottom:
 <div class="screen" id="settings" hidden><div class="card setcard"><h2>Settings</h2>
   <div class="gsec">Graphics</div><div class="chips" id="setGfx"></div>
   <div class="gsec">Sound</div><div class="chips" id="setSnd"></div>
+  <div class="gsec">Music</div><div class="chips" id="setMus"></div>
   <div class="gsec">Theme</div><div class="chips" id="setTheme"></div><p class="note" style="margin:6px 0 0">Changes the colours of the menus and the score display.</p>
   <div class="gsec">Controller buttons</div><p class="note" id="padStatus" style="margin:2px 0 10px"></p>
   <div class="bindwrap"><table class="binds"><thead><tr><th scope="col">Action</th><th scope="col">Keyboard</th><th scope="col">Controller</th><th scope="col"><span class="vh">Clear</span></th></tr></thead><tbody id="bindRows"></tbody></table></div>
@@ -1951,12 +1952,13 @@ function bookHTML(){const got=save.tricks||{},cd=save.combosDone||{},n=BOOK_ALL.
   h+=`<div class="gsec">Special combos (one-off cash)</div><div class="tbook">`+COMBO_BOOK.map(c=>`<span class="tb wide${cd[c.id]?' ok':''}"><i>${cd[c.id]?'✓':''}</i><b>${c.name}</b><small>${c.need.map(x=>x==='flip'?'any flip':x==='grab'?'any grab':x).join(' + ')} in one air</small><em>$${fmt(c.cash)}</em></span>`).join('')+`</div>`;return h;}
 function bankCombo(){if(combo.mult>0){const total=Math.round(combo.base*combo.mult);score+=total;const cash=coinsFor(combo.base,combo.mult),bst=booster(combo.mult);addCoins(cash);
   if(total>bestCombo)bestCombo=total;if(combo.mult>1||total>500)popup('+'+fmt(total),(combo.mult>1?`${combo.mult}-trick combo`:'Landed')+` · +$${cash}`+(bst>1?` (×${bst} booster)`:''),'gold');
-  emit({kind:'combo',count:combo.mult,total});sfx('bank');persist();}
+  emit({kind:'combo',count:combo.mult,total});sfx('bank');if(combo.mult>=4||total>=6000)sfx('cheer',clamp((combo.mult-3)/6+total/60000,0.2,1));persist();}
   combo.parts=[];combo.base=0;combo.mult=0;combo.idle=0;}
 function loseCombo(){combo.parts=[];combo.base=0;combo.mult=0;combo.idle=0;}
 
 // ---------------- audio
-let AC=null,master,roll,rollF,grindG,noiseBuf,muted=false;
+let AC=null,master,roll,rollF,grindG,noiseBuf,muted=false,windG,windF,rocketG2,rocketF,rocketO,musicG,musicOn=true;
+try{musicOn=localStorage.getItem('scootpark.music')!=='0';}catch(e){}
 try{muted=localStorage.getItem('scootpark.mute')==='1';}catch(e){}
 function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
   master=AC.createGain();master.gain.value=muted?0:0.55;master.connect(AC.destination);
@@ -1965,7 +1967,15 @@ function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkit
   roll=AC.createGain();roll.gain.value=0;n1.connect(rollF).connect(roll).connect(master);n1.start();
   const n2=AC.createBufferSource();n2.buffer=noiseBuf;n2.loop=true;const hp=AC.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2600;hp.Q.value=2;
   grindG=AC.createGain();grindG.gain.value=0;n2.connect(hp).connect(grindG).connect(master);n2.start();
-  const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=190;const og=AC.createGain();og.gain.value=0.08;o.connect(og).connect(grindG);o.start();}
+  const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=190;const og=AC.createGain();og.gain.value=0.08;o.connect(og).connect(grindG);o.start();
+  // wind: gets louder and brighter the faster you go
+  const n3=AC.createBufferSource();n3.buffer=noiseBuf;n3.loop=true;n3.playbackRate.value=0.7;windF=AC.createBiquadFilter();windF.type='bandpass';windF.frequency.value=500;windF.Q.value=0.6;
+  windG=AC.createGain();windG.gain.value=0;n3.connect(windF).connect(windG).connect(master);n3.start(0,0.7);
+  // rocket: low roaring noise plus a rumble, only while it is firing
+  const n4=AC.createBufferSource();n4.buffer=noiseBuf;n4.loop=true;n4.playbackRate.value=0.5;rocketF=AC.createBiquadFilter();rocketF.type='lowpass';rocketF.frequency.value=700;rocketF.Q.value=1.2;
+  rocketG2=AC.createGain();rocketG2.gain.value=0;n4.connect(rocketF).connect(rocketG2).connect(master);n4.start(0,1.3);
+  rocketO=AC.createOscillator();rocketO.type='sawtooth';rocketO.frequency.value=58;const rg=AC.createGain();rg.gain.value=0.35;rocketO.connect(rg).connect(rocketG2);rocketO.start();
+  musicG=AC.createGain();musicG.gain.value=musicOn?0.8:0;musicG.connect(master);}
 function tone(type,f0,f1,dur,gain,delay){const t=AC.currentTime+(delay||0);const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
   const g=AC.createGain();g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+0.02);}
 function noise(dur,ft,f0,f1,gain,q){const t=AC.currentTime;const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=ft;f.Q.value=q||1;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
@@ -1980,11 +1990,42 @@ function sfx(type,amt){if(!AC||muted)return;amt=amt==null?1:amt;
    case 'bank':[523,659,784,1046].forEach((f,i)=>tone('triangle',f,f,0.22,0.14,i*0.06));break;
    case 'slide':noise(0.75,'bandpass',1600,450,0.4,0.7);noise(0.5,'lowpass',500,200,0.25);break;
    case 'bail':noise(0.5,'lowpass',600,120,0.7);tone('sawtooth',220,40,0.4,0.15);break;
+   case 'cheer':{const t=AC.currentTime,d=1.3+amt*0.9;const src=AC.createBufferSource();src.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=0.7;f.frequency.setValueAtTime(900,t);f.frequency.linearRampToValueAtTime(1700,t+d*0.4);f.frequency.linearRampToValueAtTime(1100,t+d);
+     const g=AC.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.32*amt+0.12,t+0.25);g.gain.setValueAtTime(0.32*amt+0.12,t+d*0.55);g.gain.exponentialRampToValueAtTime(0.0001,t+d);src.connect(f).connect(g).connect(master);src.start(t,Math.random());src.stop(t+d+0.05);
+     for(let i=0;i<4+Math.round(amt*4);i++){const f0=500+Math.random()*500;const o=AC.createOscillator();o.type='triangle';const st=t+0.05+Math.random()*d*0.5;o.frequency.setValueAtTime(f0,st);o.frequency.linearRampToValueAtTime(f0*1.7,st+0.22);o.frequency.linearRampToValueAtTime(f0*1.2,st+0.5);
+       const og2=AC.createGain();og2.gain.setValueAtTime(0.0001,st);og2.gain.exponentialRampToValueAtTime(0.05,st+0.08);og2.gain.exponentialRampToValueAtTime(0.0001,st+0.5);o.connect(og2).connect(master);o.start(st);o.stop(st+0.55);}}break;
   }}
 function audioFrame(){if(!AC)return;const t=AC.currentTime;
   const g=P.state==='ground'?Math.min(0.24,Math.abs(P.speed)/45)*(surface(P.x,P.z)==='grass'?0.6:1):0;
   roll.gain.setTargetAtTime(muted?0:g,t,0.05);rollF.frequency.setTargetAtTime(180+Math.abs(P.speed)*40,t,0.1);
-  grindG.gain.setTargetAtTime(!muted&&P.state==='grind'?0.16:0,t,0.03);}
+  grindG.gain.setTargetAtTime(!muted&&P.state==='grind'?0.16:0,t,0.03);
+  const v=P.state==='air'?Math.hypot(P.vx,P.vy,P.vz):P.state==='bail'?0:P.state==='grind'?Math.abs(P.gs):Math.abs(P.speed);
+  windG.gain.setTargetAtTime(muted?0:clamp((v-9)/90,0,1)*0.3+clamp((v-80)/400,0,1)*0.15,t,0.12);windF.frequency.setTargetAtTime(380+Math.min(v,260)*9,t,0.15);
+  const fire=rocketOn()&&P.rocketFire&&(P.state==='ground'||P.state==='air');
+  rocketG2.gain.setTargetAtTime(!muted&&fire?0.34:0,t,fire?0.04:0.12);rocketF.frequency.setTargetAtTime(600+Math.min(v,200)*6,t,0.2);rocketO.frequency.setTargetAtTime(55+Math.min(v,200)*0.25,t,0.2);}
+// ---------------- music: a little step sequencer with its own tune for each world (all made in the browser, no files)
+const MUSIC={
+ park:{bpm:112,prog:[[48,'M'],[55,'M'],[57,'m'],[53,'M']],bassW:'triangle',arpW:'triangle',leadW:'square',kick:[0,8],snare:[4,12],bass:[0,3,6,8,11,14],arp:[0,2,1,2,3,2,1,2],lead:[12,null,16,null,19,16,null,12, 14,null,12,null,7,null,null,null]},
+ city:{bpm:100,prog:[[45,'m'],[41,'M'],[48,'M'],[43,'M']],bassW:'sawtooth',arpW:'sawtooth',leadW:'triangle',kick:[0,4,8,12],snare:[4,12],bass:[0,2,4,6,8,10,12,14],arp:[0,1,2,3,2,1,2,3],lead:[null,null,19,null,null,15,null,12, null,null,14,null,12,null,null,null]},
+ tricks:{bpm:144,prog:[[52,'m'],[48,'M'],[55,'M'],[50,'M']],bassW:'sawtooth',arpW:'square',leadW:'square',kick:[0,6,8,14],snare:[4,12],bass:[0,2,4,6,8,10,12,14],arp:[0,2,3,2,0,2,3,1],lead:[12,12,15,null,19,null,15,12, 17,null,15,null,12,null,7,null]},
+ super:{bpm:128,prog:[[50,'m'],[46,'M'],[53,'M'],[48,'M']],bassW:'sawtooth',arpW:'triangle',leadW:'sawtooth',kick:[0,4,8,12],snare:[4,12],bass:[0,3,4,7,8,11,12,15],arp:[0,1,2,3,3,2,1,0],lead:[19,null,null,17,null,15,null,null, 12,null,14,null,15,null,17,null]},
+};
+const mHz=n=>440*Math.pow(2,(n-69)/12);
+function mNote(type,note,t,dur,gain,cut){const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(mHz(note),t);const g=AC.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  if(cut){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;o.connect(f).connect(g);}else o.connect(g);g.connect(musicG);o.start(t);o.stop(t+dur+0.03);}
+function mDrum(kind,t){if(kind==='kick'){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+0.12);const g=AC.createGain();g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);o.connect(g).connect(musicG);o.start(t);o.stop(t+0.2);return;}
+  const s2=AC.createBufferSource();s2.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=kind==='hat'?'highpass':'bandpass';f.frequency.value=kind==='hat'?7000:1800;const g=AC.createGain(),d=kind==='hat'?0.04:0.13;g.gain.setValueAtTime(kind==='hat'?0.07:0.2,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  s2.connect(f).connect(g).connect(musicG);s2.start(t,Math.random());s2.stop(t+d+0.02);}
+let musicT=0,musicStep=0;
+function musicTick(){if(!AC||!musicG||!musicOn||muted||AC.state!=='running')return;const M=MUSIC[world.id]||MUSIC.park,sd=60/M.bpm/4,now=AC.currentTime;
+  if(musicT<now-0.3||musicT>now+1)musicT=now+0.06;
+  while(musicT<now+0.2){const st=musicStep%16,bar=Math.floor(musicStep/16),ch=M.prog[bar%M.prog.length],tones=ch[1]==='M'?[0,4,7,12]:[0,3,7,12],t=musicT,fill=bar%4===3;
+    if(M.kick.includes(st))mDrum('kick',t);if(M.snare.includes(st))mDrum('snare',t);if(st%2===0||(fill&&st>11))mDrum('hat',t);
+    if(M.bass.includes(st))mNote(M.bassW,ch[0]-12+(st%8===6?12:0),t,sd*1.7,0.34,500);
+    if(st%2===0)mNote(M.arpW,ch[0]+12+tones[M.arp[(st/2)%8]],t,sd*1.5,0.1,2200);
+    if(st%2===0&&bar%2===1){const ln=M.lead[((bar>>1)%2)*8+st/2];if(ln!=null){const q=ln%12,fit=(q===3||q===4)?ln-q+(ch[1]==='M'?4:3):ln;mNote(M.leadW,ch[0]+12+fit,t,sd*2.6,0.085,1800);}} // thirds follow the chord (major/minor) so the tune never clashes
+    musicT+=sd;musicStep++;}}
+function setMusic(on){musicOn=on;try{localStorage.setItem('scootpark.music',on?'1':'0');}catch(e){}if(musicG)musicG.gain.setTargetAtTime(on?0.8:0,AC.currentTime,0.1);popup(on?'Music on':'Music off');}
 function setMute(m){muted=m;if(master)master.gain.value=m?0:0.55;try{localStorage.setItem('scootpark.mute',m?'1':'0');}catch(e){}popup(m?'Sound off':'Sound on');}
 
 // ---------------- input
@@ -2043,6 +2084,7 @@ function renderSettings(){
   $('setTheme').innerHTML=THEMES.map(t=>`<button type="button" data-theme="${t.id}" aria-pressed="${(save.theme||'classic')===t.id}"><i style="display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:6px;background:${t.v.grip||'#ffd43b'};box-shadow:0 0 0 1px rgba(0,0,0,.4)"></i>${t.name}</button>`).join('');
   const pad=firstPad();$('padStatus').textContent=pad?('Controller connected: '+pad.id.replace(/\s*\(.*$/,'').slice(0,60)+'. Click a button below, then press the controller button you want for it.'):'No controller found. Plug one in and press any button on it. You can still change the buttons now.';
   $('setGfx').innerHTML=['ultra','high','fast'].map(q=>`<button type="button" data-gfx="${q}" aria-pressed="${quality===q}">${QNAME[q]}</button>`).join('');
+  $('setMus').innerHTML=[['on',musicOn],['off',!musicOn]].map(([v,on])=>`<button type="button" data-mus="${v}" aria-pressed="${on}">${v==='on'?'On':'Off'}</button>`).join('');
   $('setSnd').innerHTML=[['on',!muted],['off',muted]].map(([v,on])=>`<button type="button" data-snd="${v}" aria-pressed="${on}">${v==='on'?'On':'Off'}</button>`).join('');
   $('bindRows').innerHTML=ACTIONS.map(a=>a.length===1?`<tr class="grp"><td colspan="4">${a[0]}</td></tr>`:
     `<tr><td>${a[1]}<span class="tag2">${a[2]==='hold'?'hold':''}</span></td><td><kbd>${a[3]}</kbd></td><td><button type="button" class="pb ${listenFor===a[0]?'listen':save.pad[a[0]]?'':'unset'}" data-bind="${a[0]}">${listenFor===a[0]?'Press a button…':padLabel(save.pad[a[0]])}</button></td>
@@ -2053,6 +2095,7 @@ function bindPad(action,id){const old=save.pad[action];for(const a in save.pad)i
   save.pad[action]=id;listenFor=null;persist();renderSettings();}
 setEl.addEventListener('click',e=>{const g=e.target.closest('[data-gfx]');if(g){quality=g.dataset.gfx;qualityChosen=true;try{localStorage.setItem('scootpark.quality',quality);}catch(x){}applyQuality();renderSettings();return;}
   const th=e.target.closest('[data-theme]');if(th){save.theme=th.dataset.theme;persist();applyTheme();renderSettings();return;}
+  const mu=e.target.closest('[data-mus]');if(mu){setMusic(mu.dataset.mus==='on');renderSettings();return;}
   const sn=e.target.closest('[data-snd]');if(sn){setMute(sn.dataset.snd==='off');renderSettings();return;}
   const b=e.target.closest('[data-bind]');if(b){listenFor=listenFor===b.dataset.bind?null:b.dataset.bind;renderSettings();return;}
   const c=e.target.closest('[data-clear]');if(c){delete save.pad[c.dataset.clear];persist();renderSettings();}});
@@ -2948,7 +2991,8 @@ let last=performance.now(),fc=0,perfT=0,perfN=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  if(started&&!paused){update(dt);audioFrame();}else{padMenus();if(AC&&roll){roll.gain.value=0;grindG.gain.value=0;}}
+  if(started&&!paused){update(dt);audioFrame();}else{padMenus();if(AC&&roll){roll.gain.value=0;grindG.gain.value=0;windG.gain.value=0;rocketG2.gain.value=0;}}
+  if(started)musicTick();
   updateVisuals(started&&!paused?dt:0.016);
   if(started&&!paused&&!qualityChosen&&quality!=='fast'){perfT+=dt;perfN++;if(perfT>5){const fps=perfN/perfT;perfT=0;perfN=0;
     if(quality==='ultra'&&fps<40){quality='high';applyQuality();popup('High graphics','Switched automatically to keep it smooth. Press G to change');}
