@@ -36,6 +36,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 .pp.bad{color:var(--hot)} .pp.gold{color:var(--grip)} .pp.gold small{color:var(--cool)}
 @keyframes pp{0%{opacity:0;transform:scale(.7) translateY(10px)}12%{opacity:1;transform:scale(1.06)}25%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
 #bl{left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--panel);padding:8px 14px;border-radius:6px}
+#fuel{width:86px;height:7px;background:#2a2e3a;border-radius:4px;margin:5px 0 2px;overflow:hidden}#fuel i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4d5e,#ff8a3d,#ffd43b);border-radius:4px}
+.rkrow{display:flex;align-items:center;gap:10px;margin:6px 0;flex-wrap:wrap}.rkrow b{min-width:74px}.rkrow .pips{letter-spacing:3px;color:var(--grip)}.rkrow small{color:var(--muted)}.rkrow .go{padding:5px 14px;font-size:.95rem;box-shadow:3px 3px 0 var(--hot)}
 #spd{font-family:var(--display);font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1}
 #stateTag{font-weight:700;color:var(--cool);letter-spacing:.1em;text-transform:uppercase;font-size:.9rem;min-height:1.1em}
 #tr{top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));width:250px;pointer-events:auto;background:var(--panel);border-radius:6px;padding:8px 12px}
@@ -233,7 +235,7 @@ kbd{font-family:var(--hud);font-weight:700;background:#2a2e3a;border-bottom:2px 
 <div class="hud" id="comboBox"><div id="comboList"></div><div id="comboPts"></div><div id="comboBar" hidden><i></i></div></div>
 <div class="hud" id="pop"></div>
 <div class="hud" id="area"></div>
-<div class="hud" id="bl"><div id="spd">0</div><div class="lbl">km/h</div><div id="stateTag"></div></div>
+<div class="hud" id="bl"><div id="spd">0</div><div class="lbl">km/h</div><div id="fuel" hidden><i></i></div><div id="stateTag"></div></div>
 <div class="hud" id="tr"><button id="chBtn" type="button">Challenges <b id="chCount">0/0</b></button><ol id="chList"></ol></div>
 <div class="hud" id="chat" hidden><ol id="chatLog"></ol><input id="chatIn" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Say something nice, then Enter (Esc to cancel)" hidden><div class="chint">Enter to chat</div></div>
 <canvas class="hud" id="mini" width="340" height="340"></canvas>
@@ -391,6 +393,9 @@ const worldOf=(x,z)=>z>1500?'city':z<-6000?'super':z<-1500?'tricks':'park';
 const noLimit=()=>world.id==='super';
 // rocket: unlocked with a Locker code (save.rocket), switched on/off by the player (save.rocketOn); while on, holding push fires it
 const rocketOn=()=>!!(save.rocket&&save.rocketOn),ROCKET_MAX=55,ROCKET_ACC=45,ROCKET_AIR=30,ROCKET_LIFT=9;
+// rocket fuel + upgrades: the tank drains while you blast and refills on the ground; tank and booster levels are bought with cash in the Garage
+const RK_PRICE=[2000,10000,50000],rkLv=k=>Math.min(3,(save.rk&&save.rk[k])||0),fuelMax=()=>6+3*rkLv('tank'),rkAcc=()=>ROCKET_ACC+10*rkLv('boost'),rkAir=()=>ROCKET_AIR+6*rkLv('boost'),rkMax=()=>ROCKET_MAX+12*rkLv('boost');
+const rkFire=(inp)=>rocketOn()&&inp.push&&(P.fuel==null?(P.fuel=fuelMax()):P.fuel)>0;
 function syncRocketBtn(){const b=document.getElementById('rocketBtn');if(!b)return;b.hidden=!save.rocket;b.classList.toggle('on',rocketOn());b.textContent='Rocket '+(rocketOn()?'ON':'OFF');}
 function toggleRocket(){if(!save.rocket)return;save.rocketOn=!save.rocketOn;persist();syncRocketBtn();popup(save.rocketOn?'Rocket ON':'Rocket OFF',save.rocketOn?'Hold push to blast off':'Back to foot power',save.rocketOn?'gold':undefined);sfx('whoosh');} // Super Ramp world: no top speed, no drag, softer landings
 const areasIn=w=>AREAS.filter(a=>a.world===w.id);
@@ -1207,7 +1212,7 @@ const tricksSkyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:fals
   TSPOT.bowl={x:50,z:Zt(-50)};TSPOT.cradle={x:82,z:Zt(-82)};
 }
 // ---------------- Super Ramp world: drop in from 750 m, fly off the lip, land on the hill, stop in the brake zone
-const SUPER_LIFT={x:30,z:SZ-1270},SUPER_TOP=SZ+700*SUPER_K,SUPER_LIP=SUPER_TOP-342*SUPER_K,SUPER_END=SUPER_TOP-982.05*SUPER_K,SUPER_BRAKE=SZ-900;
+const SUPER_LIFT={x:30,z:SZ-1270},SUPER_TOP=SZ+700*SUPER_K,SUPER_LIP=SUPER_TOP-342*SUPER_K,SUPER_END=SUPER_TOP-982.05*SUPER_K,SUPER_BRAKE=SZ-900,SUPER_TRAP={x:400,z:SZ+500},SUPER_CANYON={x:-700,z:SZ+2300}; // canyon z = the take-off edge; the gap runs 120 m south of it
 {
   const B=SUPER_S,BB=SUPER_B,K=SUPER_K,END=SUPER_END,LEN=B.z1-B.z0,WID=B.x1-B.x0,CS=1;
   // ground: plain concrete with a painted run-out and a striped brake zone
@@ -1252,11 +1257,22 @@ const SUPER_LIFT={x:30,z:SZ-1270},SUPER_TOP=SZ+700*SUPER_K,SUPER_LIP=SUPER_TOP-3
   const pg2=new THREE.BoxGeometry(0.25,3.2,0.25),fg2=new THREE.BoxGeometry(0.06,0.9,1.6),FC=[0xff4d5e,0xffd43b,0x40d6c8,0xf3f1ea];
   for(let v=20,i=0;v<980*K;v+=50,i++)for(const s of [-1,1]){const y=hAt(v)+1.4,po=new THREE.Mesh(pg2,mat(0x3b3f47));po.position.set(s*(RW/2+0.4),y+1.6,SUPER_TOP-v);scene.add(po);
     const fl=new THREE.Mesh(fg2,mat(FC[i%4]));fl.position.set(s*(RW/2+0.4),y+2.7,SUPER_TOP-v-0.9);scene.add(fl);}
-  const sign=(t,col,z,y,w)=>{const c=document.createElement('canvas');c.width=1024;c.height=256;const q=c.getContext('2d');q.fillStyle=col;q.fillRect(0,0,1024,256);
+  const sign=(t,col,z,y,w,x)=>{x=x||0;const c=document.createElement('canvas');c.width=1024;c.height=256;const q=c.getContext('2d');q.fillStyle=col;q.fillRect(0,0,1024,256);
     q.fillStyle='#fff';q.font='bold 150px Bungee, Impact, Arial Black, sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,512,140);
-    const tx=new THREE.CanvasTexture(c);tx.anisotropy=maxAniso;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));m.position.set(0,y+6+w/8,z);scene.add(m);
-    for(const s of [-1,1]){const po=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,6+w/4,8),mat(0x3b3f47));po.position.set(s*w/2,y+(6+w/4)/2,z);scene.add(po);}};
+    const tx=new THREE.CanvasTexture(c);tx.anisotropy=maxAniso;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));m.position.set(x,y+6+w/8,z);scene.add(m);
+    for(const s of [-1,1]){const po=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,6+w/4,8),mat(0x3b3f47));po.position.set(x+s*w/2,y+(6+w/4)/2,z);scene.add(po);}};
   sign('SUPER RAMP','#ff4d5e',SUPER_TOP-11*K,topH,RW);sign('NO SPEED LIMIT','#12141b',SUPER_TOP-200*K,hAt(200*K),RW);sign('SEND IT','#3f7fbf',SUPER_LIP+40*K,hAt(302*K),RW);sign('BRAKE ZONE','#d9534f',SUPER_BRAKE,0,40);
+  // --- Rocket Flats playground: land-speed strip with a speed trap, three giant kickers and a canyon gap (all ridden heading -z from the Rocket Flats spawn)
+  {const SX=SUPER_TRAP.x,z0=SZ+3600,z1=SZ+100,L=z0-z1,sc=document.createElement('canvas');sc.width=128;sc.height=256;const q=sc.getContext('2d');q.fillStyle='#4a4d55';q.fillRect(0,0,128,256);
+   q.fillStyle='#f1ede4';q.fillRect(4,0,4,256);q.fillRect(120,0,4,256);q.fillStyle='#ffd43b';q.fillRect(62,0,4,128);
+   const st=new THREE.CanvasTexture(sc);st.wrapS=st.wrapT=THREE.RepeatWrapping;st.repeat.set(1,L/40);st.anisotropy=maxAniso;
+   const sp=new THREE.PlaneGeometry(40,L);sp.rotateX(-Math.PI/2);const sm=new THREE.Mesh(sp,new THREE.MeshLambertMaterial({map:st,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));sm.position.set(SX,0.02,(z0+z1)/2);scene.add(sm);
+   sign('SPEED STRIP','#12141b',z0-40,0,40,SX);sign('SPEED TRAP','#d9534f',SUPER_TRAP.z,0,40,SX);for(let d=1000;d<3000;d+=1000)sign((3-d/1000)+' KM TO TRAP','#3f7fbf',SUPER_TRAP.z+3000-d,0,30,SX);}
+  const kick=(x,name,w,len,h)=>{const pr=[];for(let i=0;i<=16;i++){const t=i/16;pr.push([t*len,h*Math.pow(t,1.8)]);}addFeature({cx:x,cz:SZ+2600,yaw:Math.PI,w,prof:pr,color:COL.wood,id:'flatkick',noShadow:true,noGraf:true});sign(name,'#ff8a3d',SZ+2600+30,0,Math.min(w,40),x);};
+  kick(800,'BIG KICKER',40,50,14);kick(1100,'HUGE KICKER',50,100,36);kick(1500,'MONSTER',60,180,80);
+  addFeature({cx:SUPER_CANYON.x,cz:SUPER_CANYON.z+230,yaw:Math.PI,w:50,prof:[[0,0],[150,30],[230,30]],color:0xb08a5a,id:'canyon',noShadow:true,noGraf:true});
+  addFeature({cx:SUPER_CANYON.x,cz:SUPER_CANYON.z-120,yaw:Math.PI,w:50,prof:[[0,26],[60,26],[240,0]],color:0xb08a5a,id:'canyon',noShadow:true,noGraf:true});
+  sign('CANYON GAP','#8e5bd6',SUPER_CANYON.z+260,0,40,SUPER_CANYON.x);
   // lift pad back to the top
   // no walls: the flats carry on for kilometres in every direction
   {const g2=new THREE.Group();const col=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,60,20,1,true),new THREE.MeshBasicMaterial({color:0x40d6c8,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));col.position.y=30;g2.add(col);
@@ -1841,6 +1857,9 @@ const CH=[
  {id:'superdouble',name:'Triple backflip off the Super Ramp',zone:[0,SUPER_LIP,40],test:e=>e.kind==='air'&&e.flips.filter(f=>f==='Backflip').length>=3},
  {id:'super1080',name:'1080 off the Super Ramp',zone:[0,SUPER_LIP,40],test:e=>e.kind==='air'&&e.spin>=1080},
  {id:'super300',name:'Hit 300 km/h on the Super Ramp',zone:[0,SZ,2500],test:e=>e.kind==='speed'},
+ {id:'trap500',name:'Go through the speed trap at 500 km/h',zone:[SUPER_TRAP.x,SUPER_TRAP.z,60],test:e=>e.kind==='trap'&&e.v>=138.8},
+ {id:'canyon',name:'Jump the Canyon Gap on the Rocket Flats',zone:[SUPER_CANYON.x,SUPER_CANYON.z,45],test:e=>e.kind==='air'&&P.z<SUPER_CANYON.z-118&&P.state!=='bail'},
+ {id:'monster',name:'Backflip off the Monster kicker',zone:[1500,SZ+2600-180,45],test:e=>e.kind==='air'&&e.flips.includes('Backflip')},
  {id:'combo10',name:'Land a 10-trick combo',test:e=>e.kind==='combo'&&e.count>=10},
  {id:'combo5',name:'Land a 5-trick combo',test:e=>e.kind==='combo'&&e.count>=5},
  {id:'big',name:'Bank 20,000 in one combo',test:e=>e.kind==='combo'&&e.total>=20000},
@@ -1876,7 +1895,7 @@ function hud(){
     else{elCL.textContent='';elCP.textContent='';}}
   elBar.hidden=!(combo.mult>0&&P.state==='ground'&&!P.manual);elBarI.style.width=(100*clamp(1-combo.idle/1.1,0,1))+'%';
   const sp=P.state==='air'?Math.hypot(P.vx,P.vy,P.vz):P.state==='grind'?Math.abs(P.gs):Math.abs(P.speed);
-  elSpd.textContent=Math.round(sp*3.6);
+  elSpd.textContent=Math.round(sp*3.6);{const f=$('fuel'),on=rocketOn();if(f.hidden===on)f.hidden=!on;if(on)f.firstElementChild.style.width=Math.round(100*clamp((P.fuel==null?fuelMax():P.fuel)/fuelMax(),0,1))+'%';}
   elTag.textContent=P.state==='grind'?P.grind+' grind':P.manual?(P.manual===2?'Nose manual':'Manual'):P.state==='air'?(P.vert?'Vert air':'Air'):P.state==='bail'?'Bail':P.speed<-0.5?'Fakie':'';
 }
 
@@ -1978,6 +1997,12 @@ setEl.addEventListener('click',e=>{const g=e.target.closest('[data-gfx]');if(g){
   const b=e.target.closest('[data-bind]');if(b){listenFor=listenFor===b.dataset.bind?null:b.dataset.bind;renderSettings();return;}
   const c=e.target.closest('[data-clear]');if(c){delete save.pad[c.dataset.clear];persist();renderSettings();}});
 // controller while menus are open: Start pauses/unpauses, and settings can listen for a new button
+// records (Super Ramp world): longest jump (m), top speed (km/h), longest air (s), fastest speed-trap pass (km/h). Shown on the leaderboard
+const REC_NAMES={jump:['Longest jump',' m'],speed:['Top speed',' km/h'],air:['Longest air',' s'],trap:['Speed trap',' km/h']};
+let trapPrevZ=0,recT=0;
+function setRec(k,v,quiet){save.rec=save.rec||{};const old=save.rec[k]||0;if(v<=old)return;save.rec[k]=Math.round(v*10)/10;
+  if(quiet){const now=performance.now();if(now-recT>6000){recT=now;persist();}return;}
+  if(v>old+1||k==='air'){popup('New record',REC_NAMES[k][0]+': '+(k==='air'?v.toFixed(1):fmt(v))+REC_NAMES[k][1],'gold');}persist();}
 let travelPend=null; // number keys are tricks in the air and travel on the ground; the short wait lets a press just before take-off count as the trick
 const TRAVEL_KEYS={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4,Digit6:5,Digit7:6,Digit8:7,Digit9:8,Digit0:9,Minus:10,Equal:11,Backslash:12};
 const OVL={pause:'pause',help:'help',map:'mapScr',garage:'garage',settings:'settings',login:'login',board:'board',worlds:'worlds',mp:'mp'};
@@ -2090,6 +2115,7 @@ function finishAir(){
   if(a.tt>0.25){parts.push('Tabletop');pts+=350+Math.round(a.tt*180);}if(a.nd>0.25){parts.push('Nosedive');pts+=300+Math.round(a.nd*150);}if(a.lb>0.25){parts.push('Layback');pts+=300+Math.round(a.lb*150);}
   if(parts.length){pts+=Math.round(a.t*80);addCombo(parts.join(' '),pts);}
   else if(a.t>1.0)addCombo('Big Air',Math.round(a.t*90));
+  if(world.id==='super'&&P.state!=='bail'){setRec('jump',Math.hypot(P.x-a.lx,P.z-a.lz));setRec('air',a.t);}
   emit({kind:'air',whips:a.whips,bars:a.bars,heels:a.heels,fingers:a.fingers,flips:a.flips,nothing,spin:n*180,lx:a.lx,lz:a.lz,t:a.t});
 }
 
@@ -2110,7 +2136,7 @@ function groundStep(dt,inp){
   P.speed-=G*sn*dt*(pump?(P.speed*sn>0?0.8:1.15):1);
   const man=(inp.manual||inp.nose)&&Math.abs(P.speed)>2;
   if(P.pushContact&&!man&&!P.slide&&Math.abs(m)<0.4){const max=noLimit()?Infinity:(inp.fast?16:13)*STAT.speed,dir=P.speed<-0.5?-1:1;if(P.speed*dir<max)P.speed+=dir*(inp.fast?19:15.5)*STAT.speed*dt;}
-  P.rocketFire=false;if(rocketOn()&&inp.push&&!P.slide){const dir=P.speed<-0.5?-1:1;P.rocketFire=true;if(noLimit()||P.speed*dir<ROCKET_MAX)P.speed+=dir*ROCKET_ACC*dt;} // rocket thrust, uphill too
+  P.rocketFire=false;if(rkFire(inp)&&!P.slide){const dir=P.speed<-0.5?-1:1;P.rocketFire=true;P.fuel-=dt;if(noLimit()||P.speed*dir<rkMax())P.speed+=dir*rkAcc()*dt;} // rocket thrust, uphill too
   if(inp.brake){const b=6*dt;P.speed=Math.abs(P.speed)<=b?0:P.speed-Math.sign(P.speed)*b;}
   const surf=surface(P.x,P.z);const fr=((surf==='grass'&&P.y<0.05&&P.y>-0.05)?1.5:surf==='dirt'?0.6:0.18)+(noLimit()?0:0.0036*P.speed*P.speed); // rolling resistance + air drag (no drag on the Super Ramp)
   {const d=fr*dt;P.speed=Math.abs(P.speed)<=d?0:P.speed-Math.sign(P.speed)*d;}
@@ -2133,8 +2159,8 @@ function groundStep(dt,inp){
 }
 function airStep(dt,inp){
   const px=P.x,pz=P.z,py=P.y;
-  P.rocketFire=false;if(rocketOn()&&inp.push){const hs=Math.hypot(P.vx,P.vz);let dx=Math.sin(P.yaw),dz=Math.cos(P.yaw);if(hs>2){dx=P.vx/hs;dz=P.vz/hs;} // rocket in the air: pushes you along the way you are flying, with a bit of lift
-    P.rocketFire=true;if(noLimit()||hs<ROCKET_MAX){P.vx+=dx*ROCKET_AIR*dt;P.vz+=dz*ROCKET_AIR*dt;}P.vy+=ROCKET_LIFT*dt;}
+  P.rocketFire=false;if(rkFire(inp)){P.fuel-=dt;const hs=Math.hypot(P.vx,P.vz);let dx=Math.sin(P.yaw),dz=Math.cos(P.yaw);if(hs>2){dx=P.vx/hs;dz=P.vz/hs;} // rocket in the air: pushes you along the way you are flying, with a bit of lift
+    P.rocketFire=true;if(noLimit()||hs<rkMax()){P.vx+=dx*rkAir()*dt;P.vz+=dz*rkAir()*dt;}P.vy+=ROCKET_LIFT*dt;}
   P.vy-=G*dt;if(!noLimit()){const k=1-0.0028*Math.hypot(P.vx,P.vy,P.vz)*dt;P.vx*=k;P.vz*=k;P.vy*=k;}P.x+=P.vx*dt;P.z+=P.vz*dt;P.y+=P.vy*dt;
   if(tryGrind(py,inp))return;
   const h=H(P.x,P.z);
@@ -2211,6 +2237,9 @@ function startFlip(type){const f=anim.flip;if(f.on)return;f.on=true;f.p=0;f.type
 
 let lastInp=readInput();
 function update(dt){
+  if(save.rocket){const mx=fuelMax();if(P.fuel==null||P.fuel>mx)P.fuel=mx;if(P.state==='ground'&&!(lastInp&&rkFire(lastInp)))P.fuel=Math.min(mx,P.fuel+mx/4*dt);}
+  if(world.id==='super'&&P.state!=='bail'){const v=P.state==='air'?Math.hypot(P.vx,P.vy,P.vz):Math.abs(P.speed);setRec('speed',v*3.6,true);
+    if(P.state==='ground'&&trapPrevZ>SUPER_TRAP.z&&P.z<=SUPER_TRAP.z&&Math.abs(P.x-SUPER_TRAP.x)<25){const kmh=Math.round(v*3.6);popup('Speed trap',kmh+' km/h','gold');sfx('chime');setRec('trap',kmh);emit({kind:'trap',v,lx:P.x,lz:P.z});}trapPrevZ=P.z;}
   if(travelPend){if(P.state==='air'){pressed.add(travelPend.code);travelPend=null;}else if((travelPend.t-=dt)<=0){const a=areasIn(world)[TRAVEL_KEYS[travelPend.code]];travelPend=null;if(a){curArea=a;respawn(true);showArea(a,'Travelled to');}}}
   const inp=readInput();lastInp=inp;
   if(P.state==='ground'&&inp.ollie)ollie();
@@ -2219,7 +2248,7 @@ function update(dt){
     if(inp.flair)startFlip('Flair');if(inp.cash)startFlip('Cash Roll');if(inp.decade)startFlip('Decade');if(inp.dback)startFlip('Double Backflip');if(inp.dfront)startFlip('Double Frontflip');if(inp.cork)startFlip('Corkscrew');if(inp.inbri)startFlip('Inward Bri');if(inp.fflair)startFlip('Front Flair');if(inp.heel)startWhip('heel');if(inp.finger)startWhip('finger');if(inp.rewind)startWhip('rewind');}
   if(P.state==='ground'&&inp.slide&&!P.slide&&Math.abs(P.speed)>4){P.slide=true;P.slideT=0;P.slideDir=inp.steer?Math.sign(inp.steer):1;addCombo('Powerslide',150);sfx('slide');emit({kind:'slide',speed:Math.abs(P.speed)});}
   // push cycle: back foot steps off, plants, kicks back, returns to the deck
-  {const max=noLimit()?Infinity:(inp.fast?16:13)*STAT.speed,want=P.state==='ground'&&inp.push&&!rocketOn()&&!P.slide&&!(inp.manual||inp.nose)&&!(P.charge>0)&&Math.abs(P.speed)<max-0.4;
+  {const max=noLimit()?Infinity:(inp.fast?16:13)*STAT.speed,want=P.state==='ground'&&inp.push&&!rkFire(inp)&&!P.slide&&!(inp.manual||inp.nose)&&!(P.charge>0)&&Math.abs(P.speed)<max-0.4;
    if(P.state!=='ground')P.pushPh=0;
    else if(want||P.pushPh>0){P.pushPh=(P.pushPh||0)+dt/((inp.fast?0.56:0.72)/Math.sqrt(STAT.speed));if(P.pushPh>=1)P.pushPh=want?P.pushPh-1+1e-4:0;}
    P.pushContact=want&&P.pushPh>0.25&&P.pushPh<0.68;}
@@ -2417,7 +2446,7 @@ const loginEl=$('login'),boardEl=$('board'),NAME_RE=/^[A-Za-z0-9_]{3,16}$/;
 const nameEmail=n=>n.toLowerCase()+'@players.scoot-park.example.com';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const doneCount=()=>Object.keys(save.done).length;
-const blob=()=>({done:save.done,model:save.model,cfg:save.cfg,rider:save.rider,coins:save.coins,owned:save.owned,usedCodes:save.usedCodes,saleUntil:save.saleUntil,tuneOK:save.tuneOK,tune:save.tune,coinsSet:save.coinsSet,rocket:save.rocket});
+const blob=()=>({done:save.done,model:save.model,cfg:save.cfg,rider:save.rider,coins:save.coins,owned:save.owned,usedCodes:save.usedCodes,saleUntil:save.saleUntil,tuneOK:save.tuneOK,tune:save.tune,coinsSet:save.coinsSet,rocket:save.rocket,rk:save.rk,rec:save.rec,raceBest:save.raceBest,tricks:save.tricks,combosDone:save.combosDone});
 // Admin money reset: a newer progress.coinsSet stamp in the cloud beats this device's cash.
 function adoptReset(pr){if(pr&&(+pr.coinsSet||0)>(+save.coinsSet||0)){save.coinsSet=+pr.coinsSet;save.coins=pr.coins!=null?+pr.coins:150;persist();addCoins(0);return true;}return false;}
 function queueSync(){if(!sb||!me)return;clearTimeout(syncTimer);syncTimer=setTimeout(pushProgress,2500);}
@@ -2427,7 +2456,7 @@ async function pushProgress(){if(!sb||!me)return;
   if(error)console.warn('Scoot Park sync:',error.message);}
 function resetLocal(){score=0;bestCombo=0;save.done={};persist();renderChallenges();hudCache='';}
 function applyCloud(row,merge){const pr=row.progress||{};
-  save.owned=Object.assign({},pr.owned||{},save.owned);save.usedCodes=Object.assign({},pr.usedCodes||{},save.usedCodes);save.saleUntil=Math.max(save.saleUntil||0,pr.saleUntil||0);if(pr.tuneOK)save.tuneOK=true;if(pr.rocket){save.rocket=true;syncRocketBtn();}if(pr.tune)save.tune=Object.assign({},pr.tune,save.tune);
+  save.owned=Object.assign({},pr.owned||{},save.owned);save.usedCodes=Object.assign({},pr.usedCodes||{},save.usedCodes);save.saleUntil=Math.max(save.saleUntil||0,pr.saleUntil||0);if(pr.tuneOK)save.tuneOK=true;if(pr.rocket){save.rocket=true;syncRocketBtn();}if(pr.rk){save.rk=save.rk||{};for(const k of ['tank','boost'])save.rk[k]=Math.max(save.rk[k]||0,pr.rk[k]||0);}if(pr.rec){save.rec=save.rec||{};for(const k in pr.rec)save.rec[k]=Math.max(save.rec[k]||0,+pr.rec[k]||0);}if(pr.raceBest){save.raceBest=save.raceBest||{};for(const k in pr.raceBest)if(!(save.raceBest[k]<=pr.raceBest[k]))save.raceBest[k]=pr.raceBest[k];}if(pr.tricks)save.tricks=Object.assign({},pr.tricks,save.tricks);if(pr.combosDone)save.combosDone=Object.assign({},pr.combosDone,save.combosDone);if(pr.tune)save.tune=Object.assign({},pr.tune,save.tune);
   if(merge){score=Math.max(score,row.total_score||0);bestCombo=Math.max(bestCombo,row.best_combo||0);save.done=Object.assign({},pr.done||{},save.done);save.coins=Math.max(save.coins||0,pr.coins||0);}
   else{score=row.total_score||0;bestCombo=row.best_combo||0;save.done=Object.assign({},pr.done||{});if(pr.coins!=null)save.coins=pr.coins;
     if(pr.model&&MODELS.some(m=>m.id===pr.model)){save.model=pr.model;save.cfg=Object.assign({},MODELS.find(m=>m.id===pr.model).cfg,pr.cfg||{});}
@@ -2538,7 +2567,8 @@ function peerFor(id,meta){let p=MP.peers.get(id);const sig=JSON.stringify(meta.l
   if(!p){p={id,name:'',sig:'',rig:null,tag:null,w:'park',tgt:null,seen:performance.now(),nodes:null};MP.peers.set(id,p);}
   p.w=meta.w||'park';
   if(p.name!==cleanName(meta.n)){p.name=cleanName(meta.n);if(p.tag){scene.remove(p.tag);p.tag.material.map.dispose();}p.tag=nameTag(p.name);}
-  if(p.sig!==sig){p.sig=sig;if(p.rig)disposeRig(p.rig);p.rig=makeRemoteRig(meta.look||{});p.nodes=poseNodes(p.rig.R);p.rig.R.root.visible=false;}
+  if(p.sig!==sig){p.sig=sig;if(p.rig)disposeRig(p.rig);p.rig=makeRemoteRig(meta.look||{});p.nodes=poseNodes(p.rig.R);p.rig.R.root.visible=false;p.rocket=null;
+    if(meta.look&&meta.look.rk){const g=makeRocket();g.userData.flame.scale.set(0.7,0.5,0.7);g.position.set(0,0.45,-0.2);p.rig.R.torso.add(g);p.rocket=g;}} // the pack rides on the torso; its height is un-squashed each frame
   return p;}
 function dropPeer(id){const p=MP.peers.get(id);if(!p)return;if(p.rig)disposeRig(p.rig);if(p.tag){scene.remove(p.tag);p.tag.material.map.dispose();}MP.peers.delete(id);}
 // --- pose packets: root position + rotation, then every rig node (position, rotation, scale), rounded
@@ -2563,9 +2593,9 @@ function mpFrame(dt){if(!MP.ch)return;const now=performance.now();
     .sort((a,b)=>((a.tgt[0]-P.x)**2+(a.tgt[2]-P.z)**2)-((b.tgt[0]-P.x)**2+(b.tgt[2]-P.z)**2));
   const shown=new Set(list.slice(0,MP_MAX_SHOWN));
   for(const p of MP.peers.values()){const on=shown.has(p);if(p.rig){if(on&&!p.rig.R.root.visible){p.rig.R.root.visible=true;applyPose(p,dt,true);}p.rig.R.root.visible=on;}if(p.tag)p.tag.visible=on;
-    if(on){applyPose(p,dt);const r=p.rig.R.root;p.tag.position.set(r.position.x,r.position.y+2.25,r.position.z);}}}
+    if(on){applyPose(p,dt);if(p.rocket)p.rocket.scale.y=1/(p.rig.R.torso.scale.y||1);const r=p.rig.R.root;p.tag.position.set(r.position.x,r.position.y+2.25,r.position.z);}}}
 // --- joining and leaving
-function mpMeta(){return {n:mpName(),w:world.id,look:{model:save.model,cfg:save.cfg,rider:save.rider}};}
+function mpMeta(){return {n:mpName(),w:world.id,look:{model:save.model,cfg:save.cfg,rider:save.rider,rk:rocketOn()?1:0}};}
 function mpRetrack(){if(!MP.ch)return;const m=mpMeta(),sig=JSON.stringify(m);if(sig===MP.metaSig)return;MP.metaSig=sig;MP.ch.track(m).catch(()=>{});}
 async function mpLeave(quiet){const ch=MP.ch;MP.ch=null;MP.room=null;MP.metaSig='';for(const id of [...MP.peers.keys()])dropPeer(id);
   if(ch){try{await ch.untrack();}catch(e){}try{await sb.removeChannel(ch);}catch(e){}}if(!quiet)popup('Offline','You left online play');mpUI();}
@@ -2664,6 +2694,11 @@ function tuneHTML(){const m=MODELS.find(x=>x.id===save.model)||MODELS[0];
   const st=tunedStats(m);
   return `<div class="gsec">Tuning · ${m.name}</div><div class="tune">${TUNE.map(([k,label,lo,hi])=>`<label><span>${label}</span><input type="range" min="${lo}" max="${hi}" step="0.05" value="${st[k]}" data-tune="${k}"><b id="tv-${k}">${st[k].toFixed(2)}×</b></label>`).join('')}</div>
     <button type="button" class="go alt" id="tuneReset" style="margin-top:8px;padding:6px 18px;font-size:1rem">Back to stock</button>`;}
+function rocketHTML(){if(!save.rocket)return '';const row=(k,name,desc)=>{const lv=rkLv(k),pr=RK_PRICE[lv];
+    return `<div class="rkrow"><b>${name}</b><span class="pips">${'●'.repeat(lv)}${'○'.repeat(3-lv)}</span><small>${desc}</small>${lv>=3?'<small style="color:#7bd389">MAX</small>':`<button type="button" class="go${(save.coins||0)<pr?' alt':''}" data-rkup="${k}">Upgrade $${fmt(pr)}</button>`}</div>`;};
+  return `<div class="gsec">Rocket</div>`+row('tank','Fuel tank',`${fuelMax()} s of fuel`)+row('boost','Booster',`${Math.round(rkMax()*3.6)} km/h top, ${rkAcc()} thrust`);}
+garEl.addEventListener('click',e=>{const b=e.target.closest('[data-rkup]');if(!b)return;const k=b.dataset.rkup,lv=rkLv(k),pr=RK_PRICE[lv];if(lv>=3)return;
+  if((save.coins||0)<pr){popup('Not enough cash','That upgrade costs $'+fmt(pr),'bad');return;}addCoins(-pr);save.rk=Object.assign({tank:0,boost:0},save.rk);save.rk[k]=lv+1;P.fuel=fuelMax();persist();sfx('chime');popup('Rocket upgraded',(k==='tank'?'Fuel tank':'Booster')+' level '+(lv+1),'gold');renderGarage();});
 function renderGarage(){
   $('gTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===garTab)));
   const obj=o=>o==='rider'?save.rider:save.cfg;
@@ -2674,7 +2709,7 @@ function renderGarage(){
     $('gModels').innerHTML=`<div class="gsec" style="margin-top:0">Person</div><div class="chips" style="margin-bottom:10px"><button type="button" data-person="on" aria-pressed="${!garHidePerson}">Show</button><button type="button" data-person="off" aria-pressed="${garHidePerson}">Hide</button></div>`+MODELS.filter(m=>!m.crate||owns(m.id)).map(m=>`<button type="button" class="gm" data-m="${m.id}" aria-pressed="${m.id===save.model}"${m.crate?` style="border-left:4px solid ${RARITY[m.rarity].col}"`:''}><span class="sw" style="background:${m.cfg.deck};box-shadow:inset 0 -10px 0 ${m.cfg.bars}"></span><span><b>${m.name}</b>${m.crate?`<small style="color:${RARITY[m.rarity].col}">${RARITY[m.rarity].name} crate scooter</small>`:''}<small>${m.tag}</small>
       ${['speed','whip','spin','pop'].map(k=>`<span class="stat">${k}<i style="width:${Math.min(96,Math.round((m.stats[k]-0.85)*300))}px${m.max?';background:linear-gradient(90deg,#ff4fd8,#ffd43b)':''}"></i>${m.max?'<b style="color:#ffd43b">MAX</b>':''}</span>`).join('')}</span></button>`).join('');
     $('gOpts').innerHTML=sw('Deck colour','deck',SWATCH,'cfg')+ch('Finish','finish',['gloss','matte','chrome'])+ch('Grip tape','grip',GRIPS)+
-      ch('Bar style','barStyle',['T','Y'],['T-bar','Y-bar'])+sw('Bars','bars',SWATCH,'cfg')+sw('Clamp','clamp',SWATCH,'cfg')+sw('Wheel cores','core',SWATCH,'cfg')+sw('Tyres','tyre',TYRES,'cfg')+tuneHTML();
+      ch('Bar style','barStyle',['T','Y'],['T-bar','Y-bar'])+sw('Bars','bars',SWATCH,'cfg')+sw('Clamp','clamp',SWATCH,'cfg')+sw('Wheel cores','core',SWATCH,'cfg')+sw('Tyres','tyre',TYRES,'cfg')+rocketHTML()+tuneHTML();
   }else if(garTab==='locker'){$('gModels').innerHTML='';$('gOpts').innerHTML=lockerHTML();
   }else if(garTab==='crates'){$('gModels').innerHTML='';$('gOpts').innerHTML=cratesHTML();
   }else{
@@ -2770,9 +2805,10 @@ garEl.addEventListener('click',e=>{
 const CODES={'149rb46':()=>{addCoins(1000000);persist();if(garTab==='crates')renderGarage();return '+$1,000,000! Go open some crates.';},
   '1u875n5':()=>{save.usedCodes=save.usedCodes||{};if(save.usedCodes.half)return null;save.usedCodes.half=1;save.saleUntil=Date.now()+SALE_MIN*60000;persist();return `50% off all crates for ${SALE_MIN} minutes!`;},
   '1omvj69':()=>{save.owned=Object.assign({},save.owned,{rb_helmet:1,rb_beanie:1});save.rider.items=Object.assign({},save.rider.items,{head:'rb_helmet'});persist();applyRider();return 'Rad Bull helmet and beanie unlocked!';},
+  '121rtwg':()=>{save.usedCodes=save.usedCodes||{};if(save.usedCodes.owen)return null;save.usedCodes.owen=1;addCoins(1000000);persist();if(garTab==='crates')renderGarage();return '+$1,000,000 for Owen! Go open some crates.';},
   '1ajb6se':()=>{if(save.rocket)return null;save.rocket=true;save.rocketOn=true;persist();syncRocketBtn();return 'Rocket unlocked! Right Shift (or the Rocket button) turns it on and off. Hold push to blast.';},
   'naq7ic':()=>{save.tuneOK=true;save.tune=save.tune||{};persist();return 'Scooter tuning unlocked! Find it in the Scooter tab.';}};
-garEl.addEventListener('submit',e=>{if(e.target.id!=='codeForm')return;e.preventDefault();const h=codeHash($('codeIn').value);const f=(h==='149rb46'&&!(me&&String(me.username||'').toLowerCase()==='theo_thomas'))?null:CODES[h];
+garEl.addEventListener('submit',e=>{if(e.target.id!=='codeForm')return;e.preventDefault();const h=codeHash($('codeIn').value);const un=me?String(me.username||'').toLowerCase():'';const f=((h==='149rb46'&&un!=='theo_thomas')||(h==='121rtwg'&&un!=='owen'))?null:CODES[h];
   const msg=f&&f();if(f&&!msg){$('codeMsg').textContent='You already used that code.';return;}
   if(f){renderGarage();popup('Code redeemed',msg,'gold');sfx('chime');}else{$('codeMsg').textContent='Nope, that code does not work.';$('codeIn').select();}});
 $('rocketBtn').onclick=e=>{e.currentTarget.blur();if(started&&!paused)toggleRocket();};syncRocketBtn();
